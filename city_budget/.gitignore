@@ -1,3 +1,6 @@
 # 11 MB word-position cache; rebuilt by scripts/build.sh
 data/intermediate/lines.json
 data/intermediate/lines_2027.json
+
+# Source budget books (17-52 MB); download from the City and place here to rebuild
+*.pdf
