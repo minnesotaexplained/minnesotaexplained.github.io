@@ -180,6 +180,10 @@
         .flow-svg .ft-name { font-size: 12.5px; font-weight: 600; fill: var(--text-primary); }
         .flow-svg .ft-amt { font-size: 12px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
         .flow-note { margin: 8px 0 0; }
+        .pill-proposal {
+            display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; vertical-align: 1px;
+            font-size: 11px; font-weight: 600; color: var(--text-primary); border: 1px dashed var(--text-tertiary);
+        }
 
         /* ─── Your taxes ─── */
         .tax-top { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; margin-bottom: 16px; align-items: start; }
@@ -215,7 +219,9 @@
         .tax-table .share-col { color: var(--text-secondary); }
         .tax-table .strong { font-weight: 600; }
         .tax-table tbody tr:hover { background: var(--hover-bg); }
-        .tax-table .other-row { cursor: pointer; }
+        .tax-table .group-row td { border-bottom-color: transparent; }
+        .tax-table .part-row td { padding-top: 5px; padding-bottom: 5px; font-size: 13px; color: var(--text-secondary); }
+        .tax-table .part-row td:first-child { padding-left: 26px; }
         .tax-table tfoot td { font-weight: 700; border-bottom: none; padding-top: 12px; }
         .tax-notes { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 16px; }
         .tax-notes h2 { font-size: 1.05rem; margin: 0 0 10px; }
@@ -407,6 +413,11 @@
 
         .bar-track { position: relative; height: 14px; }
 
+        .bar-row.outside .bar-fill {
+            background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+            box-shadow: inset 0 0 0 1px var(--bar);
+        }
+        .bar-row:not(.outside) + .bar-row.outside { border-top: 1px dashed var(--text-tertiary); margin-top: 10px; padding-top: 12px; }
         .bar-fill {
             position: absolute;
             left: 0;
@@ -706,7 +717,7 @@
                     </div>
 
                     <div class="flow" v-if="flowArt">
-                        <div class="tile-head">How the money flows in {{ cfg.main }}</div>
+                        <div class="tile-head">How the money {{ cfg.basis(cfg.main) === 'proposed' ? 'would flow' : 'flows' }} in {{ cfg.main }}<span v-if="cfg.basis(cfg.main) === 'proposed'" class="pill-proposal">Mayor's proposal</span></div>
                         <div class="flow-scroll">
                             <svg class="flow-svg" :view-box.camel="`0 0 ${flowArt.W} ${flowArt.H}`" role="img" :style="{ aspectRatio: `${flowArt.W} / ${flowArt.H}` }"
                                  :aria-label="`Money flow: ${money(flowArt.totalIn)} of revenue into City Hall, including ${money(flowData.sources[0].amount)} of property tax, then through ${flowData.funds.length} funds to ${flowData.groups.length} groups of departments.`"
@@ -724,8 +735,10 @@
                             </svg>
                         </div>
                         <p class="section-note flow-note">
+                            <template v-if="cfg.basis(cfg.main) === 'proposed'"><strong>These are the Mayor's proposed figures.</strong> The City Council can change them before adopting the budget in December. </template>
                             Band widths are to scale. {{ money(flowArt.totalIn) }} comes in and {{ money(flowArt.totalOut) }} goes out;
-                            money moved between City funds is left out. Tower heights show each department's spending (largest four per group).
+                            money moved between City funds is left out, so funds and groups can show less than in Drilldown (hover for the difference).
+                            Part of the property tax goes straight to independent boards such as the Park Board, which adopt their own budgets. Tower heights show each department's spending (largest four per group).
                             Hover for amounts; click anything to explore it.
                         </p>
                     </div>
@@ -861,7 +874,7 @@
                                 <span></span>
                             </div>
                             <button v-for="r in rows" :key="r.node.key"
-                                    class="bar-row" :class="{ clickable: r.node.hasChildren || r.node.opens }"
+                                    class="bar-row" :class="{ clickable: r.node.hasChildren || r.node.opens, outside: r.node.outside }"
                                     :aria-label="`${r.node.label}: ${money(r.amount)}${r.node.hasChildren || r.node.opens ? ', open' : ''}`"
                                     @click="(r.node.hasChildren || r.node.opens) && open(r.node)"
                                     @mousemove="showTip($event, r)" @mouseleave="tip = null">
@@ -947,6 +960,14 @@
                                 </div>
                             </template>
                         </template>
+
+                        <div class="detail-section" v-if="['boardgroup', 'board'].includes(current.kind)">
+                            <div class="section-title">Not City spending</div>
+                            <p class="section-note" style="margin-top:0">{{ BOARDS_NOTE }}</p>
+                            <p class="section-note" v-if="hasLevy">
+                                <button class="link-btn" @click="openDrill('levy', 'all', current.kind === 'board' ? ['l:' + current.id] : [])">See it in the property tax levy</button>
+                            </p>
+                        </div>
 
                         <div class="detail-section" v-if="fundMix.length > 1 && fund === 'all' && view !== 'levy'">
                             <div class="section-title">By fund, {{ year }}</div>
@@ -1074,7 +1095,7 @@
                             <h2 class="level-title">Where your City property tax goes</h2>
                             <div class="level-total">{{ dollars(myTax.t27) }}</div>
                         </div>
-                        <p class="level-note">Each line's share of the City levy, applied to your tax. City department amounts are estimates (see below).</p>
+                        <p class="level-note">The City's own breakdown of where a City property-tax dollar goes, applied to your tax.</p>
                         <div class="table-wrap">
                         <table class="tax-table">
                             <thead>
@@ -1088,18 +1109,16 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="r in taxTable.rows" :key="r.id" :class="{ 'other-row': r.other }"
-                                    @click="r.other && (showAllTax = true)">
+                                <tr v-for="r in taxTable.rows" :key="r.id" :class="{ 'part-row': r.part, 'group-row': r.group }">
                                     <td>
-                                        <span v-if="r.other"><button class="link-btn">{{ r.name }}</button></span>
-                                        <span v-else>{{ r.name }}</span>
-                                        <small>{{ r.sub }}</small>
+                                        <span>{{ r.name }}</span>
+                                        <small v-if="r.sub">{{ r.sub }}</small>
                                     </td>
-                                    <td class="num share-col">{{ pct1(r.s26) }}</td>
-                                    <td class="num">{{ dollars(r.d26) }}</td>
-                                    <td class="num share-col">{{ pct1(r.s27) }}</td>
-                                    <td class="num strong">{{ dollars(r.d27) }}</td>
-                                    <td class="num" :class="{ up: r.d27 > r.d26 + 0.5, down: r.d27 < r.d26 - 0.5 }">{{ pctChange(r.d27, r.d26) || '—' }}</td>
+                                    <td class="num share-col">{{ r.s26 == null ? '' : pct1(r.s26) }}</td>
+                                    <td class="num">{{ r.d26 == null ? '' : dollars(r.d26) }}</td>
+                                    <td class="num share-col">{{ r.part && r.s27 === 0 ? '<0.1%' : pct1(r.s27) }}</td>
+                                    <td class="num" :class="{ strong: !r.part }">{{ r.part && r.s27 === 0 ? '<$1' : dollars(r.d27) }}</td>
+                                    <td class="num">{{ r.d26 == null ? '' : pctChange(r.d27, r.d26) }}</td>
                                 </tr>
                             </tbody>
                             <tfoot>
@@ -1114,7 +1133,10 @@
                             </tfoot>
                         </table>
                         </div>
-                        <p v-if="showAllTax" class="section-note"><button class="link-btn" @click="showAllTax = false">Show fewer lines</button></p>
+                        <p class="section-note">
+                            Shares from the City's own breakdowns: 2026 Adopted Budget p. 61 and 2027-28 Mayor's Recommended Budget p. 70.
+                            The 2027 book splits "Other City services" more finely than the 2026 book, so its parts have no 2026 figures.
+                        </p>
                     </section>
 
                     <div class="tax-notes">
@@ -1136,9 +1158,8 @@
                                 {{ (impliedMedianGrowth * 100).toFixed(1) }}%.
                             </p>
                             <p class="section-note">
-                                Department amounts split the General Fund levy by each department's General Fund cost, net of
-                                its own fees and charges. General Fund money isn't earmarked, so these are estimates. The other
-                                lines (Park Board, debt service, capital, pensions and boards) are separate levies and exact.
+                                The breakdown is the City's: it publishes it for the median home, but every home's City tax is
+                                split the same way, so it applies to yours. The City rounds to whole dollars, so small lines are approximate.
                                 {{ homestead ? '' : 'Non-homestead homes are treated as a single-unit rental (no exclusion, same rates); buildings with 2 to 3 units pay 1.25% on all value.' }}
                                 Not included: fiscal disparities (regional sharing of business tax base), special assessments and
                                 the State's homeowner refund.
@@ -1245,8 +1266,34 @@
             mpha: ['Public Housing Authority', 'Separate levy'],
             bet: ['Board of Estimate and Taxation', 'Separate levy'],
         };
-        const DEPT_TAX_NAMES = { interfund_transfers: 'Transfers to other City funds', general_revenues: 'General Revenues (non-departmental)' };
-        const TAX_TOP_ROWS = 14;
+        const LEVY_BOARDS = ['park_board', 'mpha', 'mbc', 'bet'];  // independent boards on the City levy
+        const BOARD_NOTES = {
+            park_board: 'Minneapolis Park & Recreation Board: parks, recreation centers, trails',
+            mpha: 'Minneapolis Public Housing Authority',
+            mbc: 'Municipal Building Commission: City Hall & Courthouse',
+            bet: 'Board of Estimate and Taxation: sets maximum levies, approves City borrowing',
+        };
+        const BOARDS_NOTE = "Independent boards adopt their own budgets, which aren't part of the City's. This shows only the property tax the City levies for them, not their full budgets, and it isn't counted in the City's spending total.";
+        // The City's own breakdown of a City property tax bill. 2026 book p. 61: dollars of the median home's $2,272.
+        // 2027 book p. 70: dollars per $1,000. The books group things differently: the 2026 book's "General Government
+        // Services" ($655) and "Pensions" ($57) cover what the 2027 book splits into the parts listed under "Other City services".
+        const CITY_SHARES = [
+            { id: 'police', name: 'Police', y26: 500 / 2272, y27: 223 / 1000 },
+            { id: 'parks', name: 'Park Board', sub: 'Independent board', y26: 393 / 2272, y27: 161 / 1000 },
+            { id: 'capital', name: 'Capital and debt service', sub: 'Streets, facilities and bond payments', y26: 271 / 2272, y27: 124 / 1000 },
+            { id: 'fire', name: 'Fire', y26: 210 / 2272, y27: 98 / 1000 },
+            { id: 'public_works', name: 'Public Works', y26: 165 / 2272, y27: 70 / 1000 },
+            { id: 'mpha', name: 'Public Housing Authority', sub: 'Independent board', y26: 21 / 2272, y27: 8 / 1000 },
+            { id: 'other', name: 'Other City services', sub: 'The 2026 book groups these as "General Government Services" ($655) and "Pensions" ($57)',
+              y26: (655 + 57) / 2272, y27: 316 / 1000, parts: [
+                { id: 'ops', name: 'Other Public Service departments', sub: 'Finance, CPED, Health, Regulatory Services and others', y27: 185 / 1000 },
+                { id: 'pensions', name: 'Pensions and other', y27: 55 / 1000 },
+                { id: 'elected', name: 'Mayor, Council, Attorney, Clerk, Auditor', y27: 44 / 1000 },
+                { id: 'ocs', name: 'Other Community Safety departments', sub: '911, Emergency Management, Neighborhood Safety', y27: 26 / 1000 },
+                { id: 'mbc', name: 'City Hall & Courthouse (MBC)', sub: 'Independent board', y27: 6 / 1000 },
+                { id: 'bet', name: 'Board of Estimate and Taxation', sub: 'Less than $1 per $1,000', y27: 0 },
+            ] },
+        ];
         const LEVY_YEARS = [2026, 2027, 2028, 2029, 2030, 2031, 2032];
         const GROUP_ORDER = ['Office of Community Safety', 'Office of Public Service', 'Executive', 'Legislative',
             'Non-departmental', 'Self-insurance (internal service)', 'Capital program'];
@@ -1392,7 +1439,8 @@
 
         function buildFlowArt(data, money) {
             const W = 1170, top = 58, gapF = 14, gapD = 10;
-            const totalIn = data.sources.reduce((a, s) => a + s.amount, 0);
+            // Money into City Hall: the boards' share of the levy bypasses it.
+            const totalIn = data.sources.reduce((a, s) => a + s.amount - (s.toBoards || 0), 0);
             const totalOut = data.funds.reduce((a, f) => a + f.amount, 0);
             const scale = 200 / Math.max(totalIn, totalOut);
             const px = v => v * scale;
@@ -1448,28 +1496,58 @@
             // Sources column
             const n = data.sources.length, step = (H - top - 40) / n;
             const inBand = px(totalIn);
+            let boardsIn = null;
             let inY = hall.Lt[1] + (hall.h - inBand) / 2;
             data.sources.forEach((s, i) => {
                 const cx = 92, cy = top + 30 + step * i + step / 2 - 26;
                 const shapes = drawSource(s.kind, cx, cy);
-                const w = px(s.amount);
-                const tip = { title: s.name, lines: [`${money(s.amount)} into City Hall`, `· ${Math.round(s.amount / totalIn * 100)}% of the money coming in`, ...(s.note ? ['· ' + s.note] : [])] };
-                ribbons.push({ d: polyPath([[cx + 44, cy - w / 2], [cx + 48, cy - w / 2], [cx + 48, cy + w / 2], [cx + 44, cy + w / 2]]),
-                               fill: s.id === 'property' ? 'var(--text-primary)' : 'var(--text-tertiary)', op: 0.8, tip, click: s.click });
-                ribbon(cx + 48, cy - w / 2, cy + w / 2, hall.L[0], inY, inY + w,
-                       s.id === 'property' ? 'var(--text-primary)' : 'var(--text-tertiary)', s.id === 'property' ? 0.42 : 0.28, tip, s.click);
-                inY += w;
+                const w = px(s.amount), wb = px(s.toBoards || 0), toHall = s.amount - (s.toBoards || 0);
+                const fill = s.id === 'property' ? 'var(--text-primary)' : 'var(--text-tertiary)';
+                const tip = { title: s.name, lines: [
+                    s.toBoards ? `${money(s.amount)} levy: ${money(toHall)} into City Hall, ${money(s.toBoards)} to independent boards` : `${money(s.amount)} into City Hall`,
+                    `· ${Math.round(toHall / totalIn * 100)}% of the money coming into City Hall`, ...(s.note ? ['· ' + s.note] : []), ...(s.extra || [])] };
+                ribbons.push({ d: polyPath([[cx + 44, cy - w / 2], [cx + 48, cy - w / 2], [cx + 48, cy + w / 2], [cx + 44, cy + w / 2]]), fill, op: 0.8, tip, click: s.click });
+                if (wb && data.boards) boardsIn = { x: cx + 48, a: cy - w / 2, b: cy - w / 2 + wb, fill };
+                ribbon(cx + 48, cy - w / 2 + wb, cy + w / 2, hall.L[0], inY, inY + w - wb, fill, s.id === 'property' ? 0.42 : 0.28,
+                       s.toBoards ? { title: `${s.name} to City Hall`, lines: [money(toHall), '· General Fund, debt, capital and pensions'] } : tip, s.click);
+                inY += w - wb;
                 objects.push({ id: 's:' + s.id, shapes, tip: { ...tip, lines: [...tip.lines, s.id === 'property' ? '· Click to see your own tax' : '· Click to see revenue'] }, click: s.click });
                 texts.push({ x: cx, y: cy + 52, text: s.name, cls: 'ft-name', anchor: 'middle' },
                            { x: cx, y: cy + 67, text: money(s.amount), cls: 'ft-amt', anchor: 'middle' });
             });
+
+            // Independent boards: a park lot above City Hall, fed straight from the levy.
+            if (boardsIn) {
+                const B = data.boards, cx = 440, lotY = top + 70;
+                const lot = isoBox(cx - 20, lotY, 92, 50, 4, '#4f7a5a');
+                const shapes = [...lot.shapes];
+                const at = (u, v) => add(add(lot.Ft, ALONG_A, u), ALONG_B, -v);
+                const pav = isoBox(...at(54, 14), 22, 18, 14, '#c9b99b');
+                const roof = gableRoof(pav, 8, '#7d5a4a'); roof[1].fill = '#c9b99b';
+                const tree = (u, v, h) => {
+                    const [x, y] = at(u, v);
+                    return [{ d: `M${fx(x)} ${fx(y)} L${fx(x)} ${fx(y - 6)}`, stroke: '#6b5444', sw: 2 },
+                            { d: polyPath([[x - 8, y - 5], [x, y - 5 - h], [x, y - 3]]), fill: '#5f9a63' },
+                            { d: polyPath([[x, y - 3], [x, y - 5 - h], [x + 8, y - 5]]), fill: '#3f7446' }];
+                };
+                shapes.push(...tree(12, 36, 22), ...tree(30, 40, 18), ...tree(16, 14, 16), ...pav.shapes, roof[0], roof[1], roof[2], ...tree(82, 30, 20));
+                const y1 = lot.L[1] - 2;
+                ribbon(boardsIn.x, boardsIn.a, boardsIn.b, lot.L[0] + 2, y1 - (boardsIn.b - boardsIn.a), y1, boardsIn.fill, 0.42,
+                       { title: 'Property tax to independent boards', lines: [money(B.amount), ...B.list.map(b => `· ${b.name} ${money(b.amount)}`)] }, B.click);
+                objects.push({ id: 'boards', shapes, click: B.click, tip: { title: 'Independent boards', lines: [
+                    `${money(B.amount)} of property tax`, ...B.list.map(b => `· ${b.name} ${money(b.amount)}`),
+                    "· They adopt their own budgets, which aren't in the City's. Only the levy the City collects for them is shown.",
+                    '· Click to see them in Drilldown'] } });
+                texts.push({ x: cx + 18, y: lotY + 22, text: 'Independent boards', cls: 'ft-name', anchor: 'middle' },
+                           { x: cx + 18, y: lotY + 37, text: `${money(B.amount)} of property tax · own budgets`, cls: 'ft-amt', anchor: 'middle' });
+            }
 
             // City Hall -> funds
             let outY = hall.Rt[1] + (hall.h - px(totalOut)) / 2;
             for (const { f, bx, h } of fundBlocks) {
                 const w = px(f.amount);
                 ribbon(hall.R[0], outY, outY + w, bx.L[0], bx.Lt[1], bx.Lt[1] + h, f.color, 0.42,
-                       { title: f.name, lines: [`${money(f.amount)} spent from this fund`, `· ${Math.round(f.amount / totalOut * 100)}% of spending`] }, f.click);
+                       { title: f.name, lines: [`${money(f.amount)} spent from this fund`, `· ${Math.round(f.amount / totalOut * 100)}% of spending`, ...f.extra] }, f.click);
                 outY += w;
             }
             // Funds -> districts
@@ -1500,13 +1578,13 @@
                 { d: polyPath([tower.Ft, tower.Rt, apex]), fill: shadeOf('#6f8a7a', -30) },
                 { d: `M${fx(clock[0] - 7)} ${fx(clock[1])} a7 8 -30 1 0 14 0 a7 8 -30 1 0 -14 0`, fill: '#e8edf3' });
             objects.push({ id: 'hall', shapes: hallShapes, click: data.hallClick,
-                tip: { title: 'City Hall', lines: [`${money(totalIn)} of revenue in`, `${money(totalOut)} of spending out`, '· Transfers between City funds left out', '· Click to see revenue'] } });
+                tip: { title: 'City Hall', lines: [...data.hall, '· Click to see revenue'] } });
             texts.push({ x: apex[0], y: apex[1] - 26, text: 'City Hall', cls: 'ft-title', anchor: 'middle' },
-                       { x: apex[0], y: apex[1] - 10, text: `Revenue ${money(totalIn)}`, cls: 'ft-amt', anchor: 'middle' });
+                       { x: apex[0], y: apex[1] - 10, text: `${data.revenueLabel || 'Revenue'} ${money(totalIn)}`, cls: 'ft-amt', anchor: 'middle' });
 
             for (const { f, bx } of fundBlocks) {
                 objects.push({ id: 'f:' + f.id, shapes: bx.shapes, click: f.click,
-                    tip: { title: f.name, lines: [money(f.amount), '· Click to see this fund in Drilldown'] } });
+                    tip: { title: f.name, lines: [money(f.amount), ...f.extra, '· Click to see this fund in Drilldown'] } });
             }
             for (const d of districts) {
                 const shapes = [...d.lot.shapes];
@@ -1519,7 +1597,7 @@
                         click: t.d.click, tip: { title: t.d.name, lines: [money(t.d.amount), `· ${d.g.name}`, '· Click to open this department'] } });
                 }
                 objects.push({ id: 'd:' + d.g.id, shapes: [...shapes, ...d.slab.shapes], click: d.g.click,
-                    tip: { title: d.g.name, lines: [money(d.g.amount), ...d.g.depts.slice().sort((p, q) => q.amount - p.amount).slice(0, 4).map(x => `· ${x.name} ${money(x.amount)}`), '· Click to open'] } });
+                    tip: { title: d.g.name, lines: [money(d.g.amount), ...d.g.depts.map(x => `· ${x.name} ${money(x.amount)}`), ...d.g.extra, '· Click to open'] } });
                 objects.push(...towerObjs);
             }
 
@@ -1548,8 +1626,7 @@
                     homeValue: TAX.defaults.value,
                     homestead: TAX.defaults.homestead,
                     valueGrowth: TAX.defaults.growth,
-                    showAllTax: false,
-                    DOCS, TABS, TAX, DEFAULT_DOC,
+                    DOCS, TABS, TAX, DEFAULT_DOC, BOARDS_NOTE,
                 };
             },
             computed: {
@@ -1604,6 +1681,17 @@
                     for (const r of this.ds.tables.property_tax_levy?.rows || []) {
                         if (r.doc !== this.doc) continue;
                         (map[r.component] = map[r.component] || {})[r.year] = r.amount;
+                    }
+                    return map;
+                },
+                boardLevyIndex() {
+                    const rows = (this.cache[DEFAULT_DOC] || this.ds).tables.property_tax_levy?.rows || [];
+                    const map = {};
+                    // Fill from the other book first, then let the book being viewed overwrite.
+                    for (const doc of [...Object.keys(DOCS).filter(d => d !== this.doc), this.doc]) {
+                        for (const r of rows) {
+                            if (r.doc === doc && LEVY_BOARDS.includes(r.component)) (map[r.component] = map[r.component] || {})[r.year] = r.amount;
+                        }
                     }
                     return map;
                 },
@@ -1684,10 +1772,29 @@
                     const detail = (this.cache[DEFAULT_DOC] || this.ds).tables.tax_and_aid_detail?.rows || [];
                     const localTax = detail.filter(r => r.source === 'local_option_sales_tax' && r.year === y).reduce((a, r) => a + r.amount, 0);
                     const toRevenue = () => this.openDrill('revenue');
+                    const m = v => this.money(v);
+                    // The levy funds the City and independent boards; the boards' budgets aren't in the City's schedules.
+                    const comps = this.levyData?.components || [];
+                    const lv = c => c['levy_' + y];
+                    const haveLevy = comps.length && comps.every(c => lv(c) != null);
+                    const boards = comps.filter(c => LEVY_BOARDS.includes(c.component));
+                    const cityLevy = haveLevy ? comps.filter(c => !LEVY_BOARDS.includes(c.component)).reduce((a, c) => a + lv(c), 0) : null;
+                    const levyTotal = haveLevy ? comps.reduce((a, c) => a + lv(c), 0) : null;
+                    const property = cityLevy ?? (t('taxes') - localTax);
+                    const otherTax = t('taxes') - localTax - property;
+                    const boardList = boards.filter(c => lv(c) > 0).sort((p, q) => lv(q) - lv(p))
+                        .map(c => ({ name: TAX_LINES[c.component]?.[0] || c.name, amount: lv(c) }));
                     const sources = [
-                        { id: 'property', kind: 'house', name: 'Property tax', amount: t('taxes') - localTax, click: () => this.setTab('taxes'),
-                          note: `Taxes other than sales taxes; the full levy, with the Park Board's share, is ${this.money(this.headline.levy)}` },
-                        { id: 'sales', kind: 'shop', name: 'Sales & downtown taxes', amount: localTax, click: toRevenue, note: 'Sales, entertainment, food, liquor and lodging taxes' },
+                        { id: 'property', kind: 'house', name: 'Property tax', amount: haveLevy ? levyTotal : property, toBoards: haveLevy ? levyTotal - cityLevy : 0,
+                          click: () => this.setTab('taxes'),
+                          note: haveLevy ? "City Hall gets the City's share: General Fund, debt, capital and pensions" : 'Taxes other than local sales taxes',
+                          extra: haveLevy ? [`The boards' ${m(levyTotal - cityLevy)} goes straight to them; their budgets aren't in the City's.`] : [] },
+                        { id: 'sales', kind: 'shop', name: otherTax > 1e6 ? 'Sales & other taxes' : 'Sales & downtown taxes', amount: localTax + Math.max(0, otherTax), click: toRevenue,
+                          note: `Local sales, entertainment, food, liquor and lodging taxes: ${m(localTax)}`,
+                          extra: otherTax > 1e6 ? [
+                              `Other taxes: ${m(otherTax)}`,
+                              `· The rest of the budget's "Taxes" line (${m(t('taxes'))}). The book doesn't itemize it; it likely includes franchise fees on gas and electric bills and tax-increment (TIF) revenue.`,
+                          ] : [] },
                         { id: 'aid', kind: 'capitol', name: 'State & federal aid', amount: t('intergovernmental'), click: toRevenue, note: 'Includes Local Government Aid' },
                         { id: 'fees', kind: 'tower', name: 'Fees & charges', click: toRevenue, note: 'Water, sewer and trash bills, permits, rents, fines, assessments, interest',
                           amount: ['charges_for_services', 'licenses_permits', 'fines_forfeits', 'special_assessments', 'rents', 'miscellaneous', 'non_operating', 'other_revenues'].reduce((a, k) => a + t(k), 0) },
@@ -1695,9 +1802,18 @@
                     ].filter(x => x.amount > 0);
 
                     const top = id => { let d = this.depts[id]; while (d?.parent) d = this.depts[d.parent]; return d; };
-                    const cells = {}, deptTotals = {};
+                    const cells = {}, deptTotals = {}, fundAll = {}, groupAll = {}, fundTransfers = {};
+                    const fkey = f => FUND_ORDER.includes(f) ? f : 'other';
                     for (const r of this.ds.tables.expense_by_fund_dept.rows) {
-                        if (r.year !== y || r.department === 'interfund_transfers') continue;
+                        if (r.year !== y) continue;
+                        // What Drilldown shows: every row, transfers included.
+                        fundAll[fkey(r.fund_type)] = (fundAll[fkey(r.fund_type)] || 0) + r.amount;
+                        const g = top(r.department)?.group;
+                        if (g) groupAll[g] = (groupAll[g] || 0) + r.amount;
+                        if (r.department === 'interfund_transfers') {
+                            fundTransfers[fkey(r.fund_type)] = (fundTransfers[fkey(r.fund_type)] || 0) + r.amount;
+                            continue;
+                        }
                         const d = top(r.department);
                         if (!d) continue;
                         const f = FUND_ORDER.includes(r.fund_type) ? r.fund_type : 'other';
@@ -1711,23 +1827,53 @@
                             if (r.year !== y) continue;
                             const f = FUND_ORDER.includes(r.fund_type) ? r.fund_type : 'other', k = f + '|Non-departmental';
                             cells[k] = Math.max(0, (cells[k] || 0) - r.amount);
+                            fundTransfers[f] = (fundTransfers[f] || 0) + r.amount;
+                            // The 2026 book files transfers under Other/Non-Departmental.
+                            if (deptTotals.other_non_departmental) deptTotals.other_non_departmental = Math.max(0, deptTotals.other_non_departmental - r.amount);
                         }
                     }
                     const groups = GROUP_ORDER.map(g => {
                         const depts = this.ds.dimensions.departments
                             .filter(d => !d.parent && d.group === g && deptTotals[d.id] > 0 && d.id !== 'interfund_transfers')
                             .map(d => ({ id: d.id, name: d.name, amount: deptTotals[d.id], click: () => this.openDept(d.id) }))
-                            .sort((p, q) => q.amount - p.amount).slice(0, 4);
+                            .sort((p, q) => q.amount - p.amount);
                         const amount = Object.entries(cells).filter(([k]) => k.endsWith('|' + g)).reduce((a, [, v]) => a + v, 0);
-                        return { id: g, name: FLOW_GROUP_NAMES[g] || g, amount, depts, click: () => this.openDrill('spending', 'all', ['g:' + g]) };
+                        const gap = (groupAll[g] || 0) - amount, extra = [];
+                        if (gap > 5e5) extra.push(`Drilldown shows ${m(groupAll[g])}`, `· It includes ${m(gap)} of transfers to other City funds, left out here so money isn't counted twice.`);
+                        if (depts.length > 4) extra.push(`· Towers show the largest 4 of ${depts.length} departments.`);
+                        return { id: g, name: FLOW_GROUP_NAMES[g] || g, amount, depts: depts.slice(0, 4), extra,
+                                 click: () => this.openDrill('spending', 'all', ['g:' + g]) };
                     }).filter(g => g.amount > 0);
-                    const funds = [...FUND_ORDER, 'other'].map(f => ({
-                        id: f, name: this.fundName(f), color: this.fundColor(f),
-                        amount: groups.reduce((a, g) => a + (cells[f + '|' + g.id] || 0), 0),
-                        byGroup: Object.fromEntries(groups.map(g => [g.id, cells[f + '|' + g.id] || 0])),
-                        click: () => this.openDrill('spending', f === 'other' ? 'all' : f),
-                    })).filter(f => f.amount > 0);
-                    return { sources, funds, groups, hallClick: toRevenue };
+                    const funds = [...FUND_ORDER, 'other'].map(f => {
+                        const amount = groups.reduce((a, g) => a + (cells[f + '|' + g.id] || 0), 0);
+                        const gap = (fundAll[f] || 0) - amount;
+                        return {
+                            id: f, name: this.fundName(f), color: this.fundColor(f), amount,
+                            byGroup: Object.fromEntries(groups.map(g => [g.id, cells[f + '|' + g.id] || 0])),
+                            extra: gap > 5e5 && f !== 'other' ? [`Drilldown shows ${m(fundAll[f])}`,
+                                `· The ${m(gap)} difference is money this fund transfers to other City funds. It's left out here because the receiving fund spends it again.`] : [],
+                            click: () => this.openDrill('spending', f === 'other' ? 'all' : f),
+                        };
+                    }).filter(f => f.amount > 0);
+
+                    // City Hall: money in vs out, with and without transfers.
+                    const inNoT = sources.reduce((a, x) => a + x.amount, 0), outNoT = funds.reduce((a, f) => a + f.amount, 0);
+                    const transfersIn = t('transfers'), transfersOut = Object.values(fundTransfers).reduce((a, v) => a + v, 0);
+                    const inAll = inNoT + transfersIn, outAll = outNoT + transfersOut;
+                    const hall = [`${m(inNoT)} in, ${m(outNoT)} out`];
+                    const diff = inNoT - outNoT;
+                    if (Math.abs(diff) > 5e5) hall.push(diff > 0
+                        ? (t('use_of_fund_balance') > 0
+                            ? `· Revenue, which counts ${m(t('use_of_fund_balance'))} drawn from fund balances, is ${m(diff)} more than spending; that much is left unspent.`
+                            : `· Revenue is ${m(diff)} more than spending. The budget doesn't spend it, so it stays in the City's fund balances.`)
+                        : `· Spending is ${m(-diff)} more than revenue; the rest comes from fund balances not budgeted as revenue.`);
+                    hall.push(`With transfers between City funds: ${m(inAll)} in, ${m(outAll)} out`,
+                              '· Drilldown counts these transfers, so its totals are higher. They are left out here because the receiving fund spends the money again.');
+                    if (Math.abs(transfersIn - transfersOut) > 5e5) hall.push(
+                        `· Transfers received (${m(transfersIn)}) and the transfers line in spending (${m(transfersOut)}) differ by ${m(Math.abs(transfersIn - transfersOut))}: some transfers are budgeted inside departments' own spending, such as CPED's debt service.`);
+                    const boardsNode = haveLevy && boardList.length
+                        ? { amount: levyTotal - cityLevy, list: boardList, click: () => this.openDrill('spending', 'all', ['bg:boards']) } : null;
+                    return { sources, funds, groups, hall, boards: boardsNode, hallClick: toRevenue, revenueLabel: this.cfg.basis(y) === 'proposed' ? 'Proposed revenue' : 'Revenue' };
                 },
                 flowArt() {
                     try { return buildFlowArt(this.flowData, v => this.money(v)); }
@@ -1760,28 +1906,16 @@
                     }
                     return lo;
                 },
+                // The City's published split of a property-tax bill, applied to this home's tax.
                 taxTable() {
-                    const d = this.levyData, t = d.totals, my = this.myTax;
-                    const row = (id, name, sub, a26, a27) => {
-                        const s26 = a26 / t.levy_2026, s27 = a27 / t.levy_2027;
-                        return { id, name, sub, s26, s27, d26: s26 * my.t26, d27: s27 * my.t27 };
-                    };
-                    const rows = [
-                        ...d.department_allocation
-                            .filter(a => a.levy_share_2026 || a.levy_share_2027)
-                            .map(a => row(a.department, DEPT_TAX_NAMES[a.department] || a.name, 'General Fund · estimate',
-                                          a.levy_share_2026, a.levy_share_2027)),
-                        ...d.components.filter(c => c.component !== 'general_fund')
-                            .map(c => row(c.component, ...(TAX_LINES[c.component] || [c.name, 'Separate levy']), c.levy_2026, c.levy_2027)),
-                    ].sort((a, b) => b.d27 - a.d27);
-                    if (this.showAllTax || rows.length <= TAX_TOP_ROWS + 1) return { rows };
-                    const rest = rows.slice(TAX_TOP_ROWS);
-                    const sum = k => rest.reduce((a, r) => a + r[k], 0);
-                    return { rows: [...rows.slice(0, TAX_TOP_ROWS), {
-                        id: 'other', other: true, name: `${rest.length} more lines`,
-                        sub: rest.slice(0, 3).map(r => r.name).join(', ') + '…',
-                        s26: sum('s26'), s27: sum('s27'), d26: sum('d26'), d27: sum('d27'),
-                    }] };
+                    const my = this.myTax, rows = [];
+                    for (const c of CITY_SHARES) {
+                        rows.push({ id: c.id, name: c.name, sub: c.sub, s26: c.y26, s27: c.y27, d26: c.y26 * my.t26, d27: c.y27 * my.t27, group: !!c.parts });
+                        for (const p of c.parts || []) {
+                            rows.push({ id: p.id, name: p.name, sub: p.sub, s26: null, s27: p.y27, d26: null, d27: p.y27 * my.t27, part: true });
+                        }
+                    }
+                    return { rows };
                 },
 
                 transfersMain() { return this.sumRows(this.ds.tables.transfers_out_by_fund.rows, this.cfg.main); },
@@ -1822,14 +1956,14 @@
                         amount: this.amountOf(node, this.shownYear),
                         prior: this.rowPriorYear ? this.amountOf(node, this.rowPriorYear) : null,
                     })).filter(r => Math.abs(r.amount) > 0 || Math.abs(r.prior || 0) > 0);
-                    rows.sort((a, b) => b.amount - a.amount);
+                    rows.sort((a, b) => (a.node.kind === 'boardgroup') - (b.node.kind === 'boardgroup') || b.amount - a.amount);
                     return rows;
                 },
                 maxRow() { return Math.max(1, ...this.rows.map(r => Math.max(r.amount, r.prior || 0))); },
                 childKindLabel() {
                     const k = this.rows[0]?.node.kind;
                     return { group: 'Group', dept: 'Department', program: this.doc === '2027_recommended' ? 'Division' : 'Program',
-                             revcat: 'Category', revtype: 'Type', fund: 'Fund', levycomp: 'Levy', levydept: 'Department (estimate)' }[k] || '';
+                             revcat: 'Category', revtype: 'Type', fund: 'Fund', levycomp: 'Levy', levydept: 'Department (estimate)', board: 'Board (levy only)' }[k] || '';
                 },
                 levelNote() {
                     const yb = `${this.year} ${this.basisOf(this.year)}`;
@@ -1842,9 +1976,10 @@
                         }
                         return this.current.sub || '';
                     }
+                    if (['boardgroup', 'board'].includes(this.current.kind)) return `${yb}. ${BOARDS_NOTE}`;
                     if (this.current.kind === 'root') {
                         return this.view === 'spending'
-                            ? `${yb}, ${this.fund === 'all' ? 'all funds' : this.fundName(this.fund)}, including transfers between City funds. Click a group to see its departments.`
+                            ? `${yb}, ${this.fund === 'all' ? 'all funds' : this.fundName(this.fund)}, including transfers between City funds. Click a group to see its departments.${this.fund === 'all' ? ' Independent boards are listed last, outside the total: only their property tax is shown.' : ''}`
                             : `${yb}, ${this.fund === 'all' ? 'all funds' : this.fundName(this.fund)}. Click a category to see its revenue types.`;
                     }
                     if (this.rowsAreProgramsOnly) {
@@ -1856,6 +1991,7 @@
                 },
                 emptyMessage() {
                     if (this.current.kind === 'program') return 'The budget book gives no further breakdown.';
+                    if (this.current.kind === 'board') return "The City's budget book has only this board's property tax levy; its own budget is published separately.";
                     if (this.current.kind === 'levydept') return 'This is an estimated share; see the detail panel for how it is built.';
                     if (this.view === 'levy') return 'No further breakdown in the budget book.';
                     if (this.fund !== 'all') return `Nothing in the ${this.fundName(this.fund)} fund here for ${this.year}.`;
@@ -1870,6 +2006,8 @@
                     }
                     if (n.kind === 'program') return `${this.doc === '2027_recommended' ? 'Division' : 'Program'} of ${this.deptName(n.dept)}`;
                     if (n.kind === 'group') return 'Departmental group';
+                    if (n.kind === 'boardgroup') return "Outside the City's budget";
+                    if (n.kind === 'board') return "Independent board · outside the City's budget";
                     if (n.kind === 'levycomp') return 'Property tax levy component';
                     if (n.kind === 'levydept') return 'Estimated share of the General Fund levy';
                     if (this.view === 'levy') return 'City of Minneapolis, all levies';
@@ -1892,7 +2030,7 @@
                     const parts = [];
                     if (by.actual) parts.push(`muted columns are actuals (${span(by.actual)})`);
                     if (by.adopted) parts.push(`bright columns are adopted budgets (${span(by.adopted)})`);
-                    if (by.recommended) parts.push(`${span(by.recommended)} is the Mayor's recommendation`);
+                    if (by.proposed) parts.push(`${span(by.proposed)} is the Mayor's proposal`);
                     if (by.plan) parts.push(`hatched columns are the plan (${span(by.plan)})`);
                     const s = parts.join('; ');
                     return s.charAt(0).toUpperCase() + s.slice(1) + '.';
@@ -2071,6 +2209,12 @@
                 nodeFor(key) {
                     const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
                     if (kind === 'g') return { key, kind: 'group', id, label: id, sub: GROUP_NOTES[id], hasChildren: true };
+                    if (kind === 'bg') return { key, kind: 'boardgroup', id, label: 'Independent boards (property tax only)', outside: true,
+                                               sub: "Not in the City's budget: only the levy collected for them", hasChildren: true };
+                    if (kind === 'b') {
+                        if (!LEVY_BOARDS.includes(id)) return null;
+                        return { key, kind: 'board', id, label: TAX_LINES[id]?.[0] || id, sub: BOARD_NOTES[id], outside: true, hasChildren: false };
+                    }
                     if (kind === 'd') {
                         const d = this.depts[id];
                         if (!d) return null;
@@ -2115,7 +2259,11 @@
                         return [];
                     }
                     if (this.view === 'spending') {
-                        if (node.kind === 'root') return GROUP_ORDER.map(g => this.nodeFor('g:' + g));
+                        if (node.kind === 'root') {
+                            const groups = GROUP_ORDER.map(g => this.nodeFor('g:' + g));
+                            return this.fund === 'all' && Object.keys(this.boardLevyIndex).length ? [...groups, this.nodeFor('bg:boards')] : groups;
+                        }
+                        if (node.kind === 'boardgroup') return LEVY_BOARDS.map(b => this.nodeFor('b:' + b));
                         if (node.kind === 'group') {
                             return this.ds.dimensions.departments
                                 .filter(d => d.group === node.id && !d.parent && this.subtree(d.id).some(id => this.spendIndex[id]))
@@ -2157,6 +2305,9 @@
                         }
                         if (node.kind === 'dept') return this.subtree(node.id).reduce((a, id) => a + this.pick(this.spendIndex[id], year, fund), 0);
                         if (node.kind === 'program') return this.programIndex[node.id]?.[year] || 0;
+                        // Boards aren't City spending: shown with all funds only, never added to the City's totals.
+                        if (node.kind === 'boardgroup') return fund === 'all' ? LEVY_BOARDS.reduce((a, b) => a + (this.boardLevyIndex[b]?.[year] || 0), 0) : 0;
+                        if (node.kind === 'board') return fund === 'all' ? this.boardLevyIndex[node.id]?.[year] || 0 : 0;
                         return 0;
                     }
                     if (node.kind === 'root') return Object.values(this.revIndex).reduce((a, r) => a + this.pick(r, year, fund), 0);
@@ -2209,7 +2360,7 @@
                     this.query = '';
                 },
                 jumpToSpending(deptId) { this.jump({ key: 'd:' + deptId }); },
-                tipAt(e, t) { if (t) this.tip = { ...this.place(e), title: t.title, lines: t.lines }; },
+                tipAt(e, t) { if (t) this.tip = { ...this.place(e, t.lines), title: t.title, lines: t.lines }; },
                 setTab(t) {
                     if (t === this.tab) return;
                     this.tab = t;
@@ -2307,9 +2458,11 @@
                 },
                 signed(v, d) { return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(d).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1'); },
                 fmtFte(v) { return v.toLocaleString('en-US', { maximumFractionDigits: 1 }); },
-                place(e) {
+                place(e, lines = []) {
                     const w = 290, x = e.clientX + 14 + w > window.innerWidth ? e.clientX - w - 10 : e.clientX + 14;
-                    return { x, y: Math.min(e.clientY + 14, window.innerHeight - 120) };
+                    // Rough height of the box (about 42 characters per wrapped line) so tall tips stay on screen.
+                    const h = 40 + lines.reduce((a, l) => a + Math.ceil(Math.max(l.length, 1) / 42) * 19, 0);
+                    return { x, y: Math.max(8, Math.min(e.clientY + 14, window.innerHeight - Math.max(h, 120))) };
                 },
                 showTip(e, r) {
                     const y = this.shownYear;
