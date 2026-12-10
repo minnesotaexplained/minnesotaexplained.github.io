@@ -1287,5 +1287,19 @@
             "State Government",
             "Spotlight"
         ]
+    },
+    {
+        "id": 25,
+        "title": "Minneapolis Budget Explorer",
+        "description": "See where Minneapolis's money comes from and where it goes, drill down from department groups to divisions, compare the 2027 proposed budget with 2026, and estimate what your home pays the City in property tax.",
+        "subtitle": "",
+        "footer": "Data sourced from the City of Minneapolis 2026 Adopted Budget and 2027-28 Mayor's Recommended Budget",
+        "type": "link",
+        "image": "/img/city.jpg",
+        "link": "/city_budget/index.html",
+        "categories": [
+            "Minneapolis Government",
+            "Spotlight"
+        ]
     }
 ]

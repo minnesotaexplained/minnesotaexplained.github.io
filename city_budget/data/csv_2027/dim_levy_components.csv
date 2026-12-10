@@ -1,0 +1,10 @@
+id,name,kind
+general_fund,General Fund,city
+park_board,Park Board (MPRB),independent_board
+bond_redemption,Bond Redemption (debt service),city
+permanent_improvement,Permanent Improvement (capital),city
+pensions,"Pensions (closed funds: MPRA, MFRA, MERF)",city
+tra,Teachers Retirement Association,city
+mbc,Municipal Building Commission,independent_board
+bet,Board of Estimate and Taxation,independent_board
+mpha,Minneapolis Public Housing Authority,independent_board

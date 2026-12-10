@@ -1,0 +1,10 @@
+id,name,class
+general,General,governmental
+special_revenue,Special Revenue,governmental
+capital_projects,Capital Projects,governmental
+debt_service,Debt Service,governmental
+component_units,Component Units,governmental
+joint_venture,Joint Venture,governmental
+enterprise,Enterprise,proprietary
+internal_service,Internal Service,proprietary
+unallocated,Not shown by fund,unknown

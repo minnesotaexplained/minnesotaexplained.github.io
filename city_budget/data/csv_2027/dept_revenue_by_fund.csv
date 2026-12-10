@@ -1,0 +1,228 @@
+doc,department,fund_type,fund_label,year,basis,amount,page
+2027_recommended,service_center_311,special_revenue,Grants - Other,2024,actual,34611,112
+2027_recommended,service_center_311,special_revenue,Grants - Other,2025,actual,29009,112
+2027_recommended,service_center_311,special_revenue,Grants - Other,2026,adopted,0,112
+2027_recommended,service_center_311,special_revenue,Grants - Other,2027,recommended,0,112
+2027_recommended,service_center_311,special_revenue,Grants - Other,2028,plan,0,112
+2027_recommended,mecc_911,general,General,2024,actual,0,116
+2027_recommended,mecc_911,general,General,2025,actual,514835,116
+2027_recommended,mecc_911,general,General,2026,adopted,400000,116
+2027_recommended,mecc_911,general,General,2027,recommended,450000,116
+2027_recommended,mecc_911,general,General,2028,plan,450000,116
+2027_recommended,mecc_911,special_revenue,Special Revenue,2024,actual,3925847,116
+2027_recommended,mecc_911,special_revenue,Special Revenue,2025,actual,5338708,116
+2027_recommended,mecc_911,special_revenue,Special Revenue,2026,adopted,1102227,116
+2027_recommended,mecc_911,special_revenue,Special Revenue,2027,recommended,1102227,116
+2027_recommended,mecc_911,special_revenue,Special Revenue,2028,plan,1102227,116
+2027_recommended,arts_cultural_affairs,general,General Fund,2024,actual,2990,123
+2027_recommended,arts_cultural_affairs,general,General Fund,2025,actual,0,123
+2027_recommended,arts_cultural_affairs,general,General Fund,2026,adopted,0,123
+2027_recommended,arts_cultural_affairs,general,General Fund,2027,recommended,0,123
+2027_recommended,arts_cultural_affairs,general,General Fund,2028,plan,0,123
+2027_recommended,arts_cultural_affairs,special_revenue,Grants - Other,2024,actual,125811,123
+2027_recommended,arts_cultural_affairs,special_revenue,Grants - Other,2025,actual,0,123
+2027_recommended,arts_cultural_affairs,special_revenue,Grants - Other,2026,adopted,0,123
+2027_recommended,arts_cultural_affairs,special_revenue,Grants - Other,2027,recommended,0,123
+2027_recommended,arts_cultural_affairs,special_revenue,Grants - Other,2028,plan,0,123
+2027_recommended,civil_rights,general,General,2024,actual,0,135
+2027_recommended,civil_rights,general,General,2025,actual,10000,135
+2027_recommended,civil_rights,general,General,2026,adopted,0,135
+2027_recommended,civil_rights,general,General,2027,recommended,0,135
+2027_recommended,civil_rights,general,General,2028,plan,0,135
+2027_recommended,civil_rights,special_revenue,Special Revenue,2024,actual,801847,135
+2027_recommended,civil_rights,special_revenue,Special Revenue,2025,actual,590828,135
+2027_recommended,civil_rights,special_revenue,Special Revenue,2026,adopted,38000,135
+2027_recommended,civil_rights,special_revenue,Special Revenue,2027,recommended,38000,135
+2027_recommended,civil_rights,special_revenue,Special Revenue,2028,plan,38000,135
+2027_recommended,communications_ncr,special_revenue,Nrp,2024,actual,189575,146
+2027_recommended,communications_ncr,special_revenue,Nrp,2025,actual,733143,146
+2027_recommended,communications_ncr,special_revenue,Nrp,2026,adopted,3850000,146
+2027_recommended,communications_ncr,special_revenue,Nrp,2027,recommended,0,146
+2027_recommended,communications_ncr,special_revenue,Nrp,2028,plan,0,146
+2027_recommended,communications_ncr,special_revenue,Nrp Non Ti,2024,actual,0,146
+2027_recommended,communications_ncr,special_revenue,Nrp Non Ti,2025,actual,0,146
+2027_recommended,communications_ncr,special_revenue,Nrp Non Ti,2026,adopted,36157,146
+2027_recommended,communications_ncr,special_revenue,Nrp Non Ti,2027,recommended,0,146
+2027_recommended,communications_ncr,special_revenue,Nrp Non Ti,2028,plan,0,146
+2027_recommended,communications_ncr,general,General Fund,2024,actual,438469,146
+2027_recommended,communications_ncr,general,General Fund,2025,actual,400525,146
+2027_recommended,communications_ncr,general,General Fund,2026,adopted,402180,146
+2027_recommended,communications_ncr,general,General Fund,2027,recommended,740000,146
+2027_recommended,communications_ncr,general,General Fund,2028,plan,636400,146
+2027_recommended,communications_ncr,special_revenue,Ncr Special Revenue,2024,actual,0,146
+2027_recommended,communications_ncr,special_revenue,Ncr Special Revenue,2025,actual,0,146
+2027_recommended,communications_ncr,special_revenue,Ncr Special Revenue,2026,adopted,77125,146
+2027_recommended,communications_ncr,special_revenue,Ncr Special Revenue,2027,recommended,77125,146
+2027_recommended,communications_ncr,special_revenue,Ncr Special Revenue,2028,plan,0,146
+2027_recommended,cped,general,General,2024,actual,41858299,154
+2027_recommended,cped,general,General,2025,actual,32205974,154
+2027_recommended,cped,general,General,2026,adopted,35054765,154
+2027_recommended,cped,general,General,2027,recommended,33581673,154
+2027_recommended,cped,general,General,2028,plan,34072928,154
+2027_recommended,cped,special_revenue,Special Revenue,2024,actual,69686568,154
+2027_recommended,cped,special_revenue,Special Revenue,2025,actual,57827219,154
+2027_recommended,cped,special_revenue,Special Revenue,2026,adopted,39478110,154
+2027_recommended,cped,special_revenue,Special Revenue,2027,recommended,39962710,154
+2027_recommended,cped,special_revenue,Special Revenue,2028,plan,40501591,154
+2027_recommended,cped,debt_service,Debt Service,2024,actual,5790916,154
+2027_recommended,cped,debt_service,Debt Service,2025,actual,2622592,154
+2027_recommended,cped,debt_service,Debt Service,2026,adopted,3478246,154
+2027_recommended,cped,debt_service,Debt Service,2027,recommended,3596352,154
+2027_recommended,cped,debt_service,Debt Service,2028,plan,3596352,154
+2027_recommended,cped,enterprise,Enterprise,2024,actual,26505,154
+2027_recommended,cped,enterprise,Enterprise,2025,actual,57162,154
+2027_recommended,cped,enterprise,Enterprise,2026,adopted,0,154
+2027_recommended,cped,enterprise,Enterprise,2027,recommended,0,154
+2027_recommended,cped,enterprise,Enterprise,2028,plan,0,154
+2027_recommended,convention_center_downtown_assets,special_revenue,Special Revenue,2024,actual,110629314,166
+2027_recommended,convention_center_downtown_assets,special_revenue,Special Revenue,2025,actual,111056132,166
+2027_recommended,convention_center_downtown_assets,special_revenue,Special Revenue,2026,adopted,125805550,166
+2027_recommended,convention_center_downtown_assets,special_revenue,Special Revenue,2027,recommended,126777922,166
+2027_recommended,convention_center_downtown_assets,special_revenue,Special Revenue,2028,plan,123652173,166
+2027_recommended,emergency_management,special_revenue,Grants - Federal,2024,actual,550957,175
+2027_recommended,emergency_management,special_revenue,Grants - Federal,2025,actual,880221,175
+2027_recommended,emergency_management,special_revenue,Grants - Federal,2026,adopted,914598,175
+2027_recommended,emergency_management,special_revenue,Grants - Federal,2027,recommended,959000,175
+2027_recommended,emergency_management,special_revenue,Grants - Federal,2028,plan,959000,175
+2027_recommended,emergency_management,special_revenue,Grants - Other,2024,actual,9269,175
+2027_recommended,emergency_management,special_revenue,Grants - Other,2025,actual,13567,175
+2027_recommended,emergency_management,special_revenue,Grants - Other,2026,adopted,0,175
+2027_recommended,emergency_management,special_revenue,Grants - Other,2027,recommended,0,175
+2027_recommended,emergency_management,special_revenue,Grants - Other,2028,plan,0,175
+2027_recommended,finance_property_services,general,General,2024,actual,161433,179
+2027_recommended,finance_property_services,general,General,2025,actual,116960,179
+2027_recommended,finance_property_services,general,General,2026,adopted,1035000,179
+2027_recommended,finance_property_services,general,General,2027,recommended,135200,179
+2027_recommended,finance_property_services,general,General,2028,plan,135402,179
+2027_recommended,finance_property_services,internal_service,Internal Service,2024,actual,31349327,179
+2027_recommended,finance_property_services,internal_service,Internal Service,2025,actual,33867759,179
+2027_recommended,finance_property_services,internal_service,Internal Service,2026,adopted,32819699,179
+2027_recommended,finance_property_services,internal_service,Internal Service,2027,recommended,37078200,179
+2027_recommended,finance_property_services,internal_service,Internal Service,2028,plan,37833296,179
+2027_recommended,fire,general,General,2024,actual,3481499,194
+2027_recommended,fire,general,General,2025,actual,4589538,194
+2027_recommended,fire,general,General,2026,adopted,4041614,194
+2027_recommended,fire,general,General,2027,recommended,5532746,194
+2027_recommended,fire,general,General,2028,plan,5244963,194
+2027_recommended,fire,special_revenue,Special Revenue,2024,actual,1197436,194
+2027_recommended,fire,special_revenue,Special Revenue,2025,actual,2091781,194
+2027_recommended,fire,special_revenue,Special Revenue,2026,adopted,857884,194
+2027_recommended,fire,special_revenue,Special Revenue,2027,recommended,1569352,194
+2027_recommended,fire,special_revenue,Special Revenue,2028,plan,1660347,194
+2027_recommended,health,general,General,2024,actual,3382831,201
+2027_recommended,health,general,General,2025,actual,3164684,201
+2027_recommended,health,general,General,2026,adopted,3362268,201
+2027_recommended,health,general,General,2027,recommended,4587434,201
+2027_recommended,health,general,General,2028,plan,4598825,201
+2027_recommended,health,special_revenue,Special Revenue,2024,actual,17877253,201
+2027_recommended,health,special_revenue,Special Revenue,2025,actual,18713346,201
+2027_recommended,health,special_revenue,Special Revenue,2026,adopted,21357138,201
+2027_recommended,health,special_revenue,Special Revenue,2027,recommended,17810140,201
+2027_recommended,health,special_revenue,Special Revenue,2028,plan,16686748,201
+2027_recommended,human_resources,special_revenue,Special Revenue,2024,actual,4000,213
+2027_recommended,human_resources,special_revenue,Special Revenue,2025,actual,34000,213
+2027_recommended,human_resources,special_revenue,Special Revenue,2026,adopted,56500,213
+2027_recommended,human_resources,special_revenue,Special Revenue,2027,recommended,56500,213
+2027_recommended,human_resources,special_revenue,Special Revenue,2028,plan,56500,213
+2027_recommended,information_technology,internal_service,Internal Service,2024,actual,58566484,224
+2027_recommended,information_technology,internal_service,Internal Service,2025,actual,46555192,224
+2027_recommended,information_technology,internal_service,Internal Service,2026,adopted,48461994,224
+2027_recommended,information_technology,internal_service,Internal Service,2027,recommended,50286703,224
+2027_recommended,information_technology,internal_service,Internal Service,2028,plan,50717291,224
+2027_recommended,intergovernmental_relations,special_revenue,Grants - Other,2024,actual,6755,231
+2027_recommended,intergovernmental_relations,special_revenue,Grants - Other,2025,actual,0,231
+2027_recommended,intergovernmental_relations,special_revenue,Grants - Other,2026,adopted,0,231
+2027_recommended,intergovernmental_relations,special_revenue,Grants - Other,2027,recommended,0,231
+2027_recommended,intergovernmental_relations,special_revenue,Grants - Other,2028,plan,0,231
+2027_recommended,mayors_office,special_revenue,Special Revenue,2024,actual,525,235
+2027_recommended,mayors_office,special_revenue,Special Revenue,2025,actual,0,235
+2027_recommended,mayors_office,special_revenue,Special Revenue,2026,adopted,0,235
+2027_recommended,mayors_office,special_revenue,Special Revenue,2027,recommended,0,235
+2027_recommended,mayors_office,special_revenue,Special Revenue,2028,plan,0,235
+2027_recommended,neighborhood_safety,special_revenue,Grants - Federal,2024,actual,67972,240
+2027_recommended,neighborhood_safety,special_revenue,Grants - Federal,2025,actual,1596572,240
+2027_recommended,neighborhood_safety,special_revenue,Grants - Federal,2026,adopted,249402,240
+2027_recommended,neighborhood_safety,special_revenue,Grants - Federal,2027,recommended,21172,240
+2027_recommended,neighborhood_safety,special_revenue,Grants - Federal,2028,plan,21925,240
+2027_recommended,neighborhood_safety,special_revenue,Grants - Other,2024,actual,724410,240
+2027_recommended,neighborhood_safety,special_revenue,Grants - Other,2025,actual,667860,240
+2027_recommended,city_attorney,general,General,2024,actual,24905,245
+2027_recommended,city_attorney,general,General,2025,actual,1900,245
+2027_recommended,city_attorney,general,General,2026,adopted,22000,245
+2027_recommended,city_attorney,general,General,2027,recommended,10000,245
+2027_recommended,city_attorney,general,General,2028,plan,10000,245
+2027_recommended,city_attorney,special_revenue,Special Revenue,2024,actual,130610,245
+2027_recommended,city_attorney,special_revenue,Special Revenue,2025,actual,142489,245
+2027_recommended,city_attorney,special_revenue,Special Revenue,2026,adopted,223427,245
+2027_recommended,city_attorney,special_revenue,Special Revenue,2027,recommended,235541,245
+2027_recommended,city_attorney,special_revenue,Special Revenue,2028,plan,242063,245
+2027_recommended,city_clerk,general,General,2024,actual,1470827,257
+2027_recommended,city_clerk,general,General,2025,actual,240668,257
+2027_recommended,city_clerk,general,General,2026,adopted,113424,257
+2027_recommended,city_clerk,general,General,2027,recommended,113224,257
+2027_recommended,city_clerk,general,General,2028,plan,1113224,257
+2027_recommended,city_clerk,internal_service,Internal Service,2024,actual,1894176,257
+2027_recommended,city_clerk,internal_service,Internal Service,2025,actual,1809149,257
+2027_recommended,city_clerk,internal_service,Internal Service,2026,adopted,2024993,257
+2027_recommended,city_clerk,internal_service,Internal Service,2027,recommended,2055267,257
+2027_recommended,city_clerk,internal_service,Internal Service,2028,plan,2070659,257
+2027_recommended,ocs_admin,general,General Fund,2024,actual,18000,267
+2027_recommended,ocs_admin,general,General Fund,2025,actual,-17465,267
+2027_recommended,ocs_admin,general,General Fund,2026,adopted,0,267
+2027_recommended,ocs_admin,general,General Fund,2027,recommended,0,267
+2027_recommended,ocs_admin,general,General Fund,2028,plan,0,267
+2027_recommended,ocs_admin,special_revenue,Grants - Other,2024,actual,0,267
+2027_recommended,ocs_admin,special_revenue,Grants - Other,2025,actual,18000,267
+2027_recommended,ocs_admin,special_revenue,Grants - Other,2026,adopted,0,267
+2027_recommended,ocs_admin,special_revenue,Grants - Other,2027,recommended,0,267
+2027_recommended,ocs_admin,special_revenue,Grants - Other,2028,plan,0,267
+2027_recommended,ops_admin,special_revenue,Grants - Other,2024,actual,149278,271
+2027_recommended,ops_admin,special_revenue,Grants - Other,2025,actual,258250,271
+2027_recommended,ops_admin,special_revenue,Grants - Other,2026,adopted,0,271
+2027_recommended,ops_admin,special_revenue,Grants - Other,2027,recommended,0,271
+2027_recommended,ops_admin,special_revenue,Grants - Other,2028,plan,0,271
+2027_recommended,police,general,General,2024,actual,8369121,278
+2027_recommended,police,general,General,2025,actual,9668566,278
+2027_recommended,police,general,General,2026,adopted,8535000,278
+2027_recommended,police,general,General,2027,recommended,9670000,278
+2027_recommended,police,general,General,2028,plan,9770000,278
+2027_recommended,police,special_revenue,Special Revenue,2024,actual,3251860,278
+2027_recommended,police,special_revenue,Special Revenue,2025,actual,3562652,278
+2027_recommended,police,special_revenue,Special Revenue,2026,adopted,2755425,278
+2027_recommended,police,special_revenue,Special Revenue,2027,recommended,2779471,278
+2027_recommended,police,special_revenue,Special Revenue,2028,plan,2086218,278
+2027_recommended,public_works,general,General,2024,actual,28693090,286
+2027_recommended,public_works,general,General,2025,actual,32732676,286
+2027_recommended,public_works,general,General,2026,adopted,28424438,286
+2027_recommended,public_works,general,General,2027,recommended,29488565,286
+2027_recommended,public_works,general,General,2028,plan,29747890,286
+2027_recommended,public_works,special_revenue,Special Revenue,2024,actual,11582140,286
+2027_recommended,public_works,special_revenue,Special Revenue,2025,actual,21044807,286
+2027_recommended,public_works,special_revenue,Special Revenue,2026,adopted,10898947,286
+2027_recommended,public_works,special_revenue,Special Revenue,2027,recommended,9677600,286
+2027_recommended,public_works,special_revenue,Special Revenue,2028,plan,10591395,286
+2027_recommended,public_works,capital_projects,Capital Projects,2024,actual,20147538,286
+2027_recommended,public_works,capital_projects,Capital Projects,2025,actual,13551467,286
+2027_recommended,public_works,capital_projects,Capital Projects,2026,adopted,23584734,286
+2027_recommended,public_works,capital_projects,Capital Projects,2027,recommended,22135052,286
+2027_recommended,public_works,capital_projects,Capital Projects,2028,plan,25698585,286
+2027_recommended,public_works,internal_service,Internal Service,2024,actual,51280368,286
+2027_recommended,public_works,internal_service,Internal Service,2025,actual,57241515,286
+2027_recommended,public_works,internal_service,Internal Service,2026,adopted,54671660,286
+2027_recommended,public_works,internal_service,Internal Service,2027,recommended,62812260,286
+2027_recommended,public_works,internal_service,Internal Service,2028,plan,63636007,286
+2027_recommended,public_works,enterprise,Enterprise,2024,actual,357656453,286
+2027_recommended,public_works,enterprise,Enterprise,2025,actual,384438022,286
+2027_recommended,public_works,enterprise,Enterprise,2026,adopted,376611288,286
+2027_recommended,public_works,enterprise,Enterprise,2027,recommended,414309066,286
+2027_recommended,public_works,enterprise,Enterprise,2028,plan,435737150,286
+2027_recommended,regulatory_services,general,General,2024,actual,15589391,301
+2027_recommended,regulatory_services,general,General,2025,actual,16830999,301
+2027_recommended,regulatory_services,general,General,2026,adopted,16300665,301
+2027_recommended,regulatory_services,general,General,2027,recommended,16137468,301
+2027_recommended,regulatory_services,general,General,2028,plan,16267906,301
+2027_recommended,regulatory_services,special_revenue,Special Revenue,2024,actual,365715,301
+2027_recommended,regulatory_services,special_revenue,Special Revenue,2025,actual,339675,301
+2027_recommended,regulatory_services,special_revenue,Special Revenue,2026,adopted,0,301
+2027_recommended,regulatory_services,special_revenue,Special Revenue,2027,recommended,0,301
+2027_recommended,regulatory_services,special_revenue,Special Revenue,2028,plan,0,301

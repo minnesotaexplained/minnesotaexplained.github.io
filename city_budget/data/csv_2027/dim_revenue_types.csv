@@ -1,0 +1,14 @@
+id,name,category
+taxes,Taxes,revenue
+charges_for_services,Charges for Services and Sales,revenue
+intergovernmental,Intergovernmental Revenues,revenue
+licenses_permits,Licenses and Permits,revenue
+fines_forfeits,Fines and Forfeits,revenue
+special_assessments,Special Assessments,revenue
+rents,Rents,revenue
+miscellaneous,Miscellaneous,revenue
+non_operating,Non-Operating,revenue
+other_revenues,Revenues,revenue
+bond_activity,Bond Activity,financing
+use_of_fund_balance,Use Of Fund Balance,financing
+transfers,Transfers,interfund

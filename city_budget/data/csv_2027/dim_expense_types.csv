@@ -1,0 +1,9 @@
+id,name,category
+salaries_wages,Salaries and Wages,personnel
+fringes,Fringes,personnel
+contractual_services,Contractual Services,non_personnel
+operating_costs,Operating Costs,non_personnel
+capital_equipment,Capital Equipment,capital
+transfers,Transfers,interfund
+other_expenses,Expenses,non_personnel
+internal_service_charges,Internal Service Charges,non_personnel

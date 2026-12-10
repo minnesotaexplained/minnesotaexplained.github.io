@@ -1,0 +1,2334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minneapolis Budget Explorer</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        /* "Light" mode — semi-dark slate */
+        :root {
+            --bg-primary: #1e2433;
+            --bg-secondary: #252d3d;
+            --bg-tertiary: #2a3347;
+            --text-primary: #dce4f0;
+            --text-secondary: #90a4be;
+            --text-tertiary: #6b82a0;
+            --text-quaternary: #56708a;
+            --border-primary: #2e3d55;
+            --accent-primary: #5b9bd5;
+            --accent-secondary: #1e3c72;
+            --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
+            --hover-bg: #2c3850;
+            --bar: #5b9bd5;
+            --bar-prior: #3b5170;
+            --track: #2e3a50;
+        }
+
+        /* Dark mode — deeper charcoal */
+        [data-theme="dark"] {
+            --bg-primary: #0f1117;
+            --bg-secondary: #161b27;
+            --bg-tertiary: #1a2030;
+            --text-primary: #e2e8f0;
+            --text-secondary: #8898aa;
+            --text-tertiary: #637080;
+            --text-quaternary: #4a5568;
+            --border-primary: #1e2a3a;
+            --accent-primary: #4299e1;
+            --accent-secondary: #2b6cb0;
+            --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.4);
+            --hover-bg: #1c2333;
+            --bar: #4299e1;
+            --bar-prior: #2a3f5c;
+            --track: #1e2738;
+        }
+
+        /* Fund-type colors: categorical slots 1-7, dark steps (both site themes are dark surfaces).
+           Validated on #252d3d and #161b27: all checks pass. Order is part of the validation. */
+        :root {
+            --fund-general: #338ced;
+            --fund-special_revenue: #e76624;
+            --fund-capital_projects: #00a888;
+            --fund-debt_service: #d28e05;
+            --fund-enterprise: #e24d8b;
+            --fund-internal_service: #0aac23;
+            --fund-component_units: #9887ef;
+            --fund-other: #6b7a90;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            margin: 0;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            max-width: 1240px;
+            margin: 20px auto;
+            padding: 0 30px 60px;
+        }
+
+        .page-intro { margin-bottom: 20px; }
+        .page-intro h1 { font-size: 1.6rem; margin: 0 0 6px 0; }
+        .page-intro p { color: var(--text-secondary); margin: 0 0 8px 0; line-height: 1.6; max-width: 820px; }
+        .page-intro a { color: var(--accent-primary); }
+
+        /* ─── KPI row ─── */
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .kpi {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+
+        .kpi-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-tertiary);
+            margin-bottom: 6px;
+        }
+
+        .kpi-value { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; }
+        .kpi-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; line-height: 1.4; }
+
+        /* ─── Tabs ─── */
+        .tab-nav {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border-primary);
+            margin-bottom: 22px;
+        }
+        .tab-list { display: flex; gap: 24px; }
+        .tab-btn {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-secondary);
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 12px 2px;
+            margin-bottom: -1px;
+            cursor: pointer;
+            transition: color .15s, border-color .15s;
+        }
+        .tab-btn:hover { color: var(--text-primary); }
+        .tab-btn.active { color: var(--text-primary); border-bottom-color: var(--accent-primary); }
+        .archive-note {
+            display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline;
+            font-size: 13.5px; color: var(--text-secondary); margin: -8px 0 18px;
+            padding: 10px 14px; border: 1px dashed var(--border-primary); border-radius: 8px;
+        }
+        .archive-note strong { color: var(--text-primary); }
+        .timeline button { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; padding: 4px 12px; }
+        .timeline small { font-size: 10.5px; font-weight: 500; opacity: 0.8; }
+        .trend-col.pickable { cursor: pointer; }
+        .trend-col.pickable:hover .trend-bar { filter: brightness(1.25); }
+
+        /* ─── Overview ─── */
+        .tile-head {
+            font-size: 13px; font-weight: 700; color: var(--text-secondary);
+            margin: 4px 0 10px;
+        }
+        .kpi-link {
+            font: inherit; color: inherit; text-align: left; cursor: pointer;
+            display: flex; flex-direction: column; justify-content: flex-start;
+            transition: border-color .15s, background-color .15s;
+        }
+        .kpi-link:hover:not(:disabled) { border-color: var(--accent-primary); background: var(--hover-bg); }
+        .kpi-link:disabled { cursor: default; }
+        .cta {
+            display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%;
+            font: inherit; font-size: 14px; color: var(--text-secondary); text-align: left; line-height: 1.5;
+            background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: 10px;
+            padding: 14px 16px; cursor: pointer; margin-bottom: 22px;
+        }
+        .cta strong { color: var(--text-primary); }
+        .cta:hover { border-color: var(--accent-primary); background: var(--hover-bg); }
+        .cta .chev { font-size: 20px; color: var(--text-tertiary); }
+
+        .flow { margin-bottom: 18px; }
+        .flow-scroll {
+            background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: 10px;
+            padding: 8px 6px 0; overflow-x: auto;
+        }
+        .flow-svg { display: block; width: 100%; min-width: 820px; height: auto; }
+        .flow-svg .ribbon { transition: fill-opacity .15s; }
+        .flow-svg .ribbon:hover { fill-opacity: 0.7 !important; }
+        .flow-obj.clickable { cursor: pointer; }
+        .flow-obj:hover { filter: brightness(1.15); }
+        .flow-svg text { pointer-events: none; font-family: inherit; }
+        .flow-svg .ft-head { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; fill: var(--text-tertiary); }
+        .flow-svg .ft-title { font-size: 15px; font-weight: 700; fill: var(--text-primary); }
+        .flow-svg .ft-name { font-size: 12.5px; font-weight: 600; fill: var(--text-primary); }
+        .flow-svg .ft-amt { font-size: 12px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+        .flow-note { margin: 8px 0 0; }
+
+        /* ─── Your taxes ─── */
+        .tax-top { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; margin-bottom: 16px; align-items: start; }
+        .tax-inputs { display: flex; flex-direction: column; gap: 16px; }
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field-label { font-size: 13px; font-weight: 600; }
+        .field small, .check { font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; }
+        .affix-input {
+            display: flex; align-items: center; gap: 6px;
+            background: var(--bg-primary); border: 1px solid var(--border-primary); border-radius: 8px;
+            padding: 0 12px; color: var(--text-secondary); font-size: 18px;
+        }
+        .affix-input:focus-within { border-color: var(--accent-primary); }
+        .affix-input.narrow { width: 130px; }
+        .affix-input input {
+            flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+            color: var(--text-primary); font: inherit; font-size: 18px; font-weight: 600; padding: 10px 0;
+            font-variant-numeric: tabular-nums;
+        }
+        .check { display: flex; gap: 8px; align-items: center; color: var(--text-primary); font-size: 13px; cursor: pointer; }
+        .check input { width: 16px; height: 16px; accent-color: var(--accent-primary); }
+        .tax-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        .tax-caveat { grid-column: 1 / -1; margin: 0; }
+        .table-wrap { overflow-x: auto; }
+        .tax-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+        .tax-table th {
+            text-align: left; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+            color: var(--text-tertiary); padding: 8px 10px; border-bottom: 1px solid var(--border-primary);
+        }
+        .tax-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-primary); vertical-align: top; }
+        .tax-table td small { display: block; color: var(--text-tertiary); font-size: 12px; margin-top: 2px; }
+        .tax-table .num { text-align: right; white-space: nowrap; }
+        .tax-table .share-col { color: var(--text-secondary); }
+        .tax-table .strong { font-weight: 600; }
+        .tax-table tbody tr:hover { background: var(--hover-bg); }
+        .tax-table .other-row { cursor: pointer; }
+        .tax-table tfoot td { font-weight: 700; border-bottom: none; padding-top: 12px; }
+        .tax-notes { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 16px; }
+        .tax-notes h2 { font-size: 1.05rem; margin: 0 0 10px; }
+        .steps li { grid-template-columns: minmax(0, 1fr) auto; }
+
+        /* ─── Controls ─── */
+        .controls {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            padding: 10px 0;
+            margin-bottom: 8px;
+            background: var(--bg-primary);
+        }
+
+        .seg {
+            display: inline-flex;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: 999px;
+            padding: 3px;
+        }
+
+        .seg button {
+            font: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: transparent;
+            border: 0;
+            border-radius: 999px;
+            padding: 5px 14px;
+            cursor: pointer;
+        }
+
+        .seg button:hover { color: var(--text-primary); }
+        .seg button.active { color: white; background: var(--accent-secondary); }
+
+        .select {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text-primary);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: 999px;
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+
+        .search-wrap { position: relative; margin-left: auto; }
+
+        .search {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text-primary);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: 999px;
+            padding: 6px 14px;
+            width: 240px;
+            outline: none;
+        }
+
+        .search:focus { border-color: var(--accent-primary); }
+
+        .search-results {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 4px);
+            width: 340px;
+            max-height: 340px;
+            overflow-y: auto;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: 10px;
+            box-shadow: var(--shadow-md);
+            padding: 4px;
+        }
+
+        .search-results button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            font: inherit;
+            font-size: 13px;
+            color: var(--text-primary);
+            background: transparent;
+            border: 0;
+            border-radius: 6px;
+            padding: 7px 10px;
+            cursor: pointer;
+        }
+
+        .search-results button:hover { background: var(--hover-bg); }
+        .search-results .kind { color: var(--text-tertiary); font-size: 11px; margin-left: 6px; }
+
+        /* ─── Layout ─── */
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: 10px;
+            padding: 18px 20px;
+        }
+
+        .crumbs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-items: center;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .crumbs button {
+            font: inherit;
+            color: var(--accent-primary);
+            background: none;
+            border: 0;
+            padding: 2px 4px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        .crumbs button:hover { background: var(--hover-bg); }
+        .crumbs .current { color: var(--text-primary); font-weight: 600; padding: 2px 4px; }
+        .crumbs .sep { color: var(--text-quaternary); }
+
+        .level-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 4px;
+        }
+
+        .level-title { font-size: 1.25rem; font-weight: 700; margin: 0; }
+        .level-total { font-size: 1.25rem; font-weight: 700; white-space: nowrap; }
+        .level-note { color: var(--text-secondary); font-size: 13px; margin: 0 0 14px 0; line-height: 1.5; }
+
+        /* ─── Ranked bars ─── */
+        .bars-head, .bar-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.3fr) 82px 76px 14px;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .bars-head {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-tertiary);
+            padding: 0 8px 6px;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        .bars-head .num { text-align: right; }
+
+        .bar-row {
+            width: 100%;
+            font: inherit;
+            color: inherit;
+            text-align: left;
+            background: transparent;
+            border: 0;
+            border-radius: 6px;
+            padding: 8px;
+            cursor: default;
+        }
+
+        .bar-row + .bar-row { border-top: 1px solid var(--border-primary); }
+        .bar-row.clickable { cursor: pointer; }
+        .bar-row.clickable:hover, .bar-row:focus-visible { background: var(--hover-bg); outline: none; }
+
+        .bar-name { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+        .bar-name small { display: block; color: var(--text-tertiary); font-size: 11.5px; }
+
+        .bar-track { position: relative; height: 14px; }
+
+        .bar-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 14px;
+            background: var(--bar);
+            border-radius: 0 4px 4px 0;
+            min-width: 2px;
+        }
+
+        .bar-prior {
+            position: absolute;
+            left: 0;
+            top: 5px;
+            height: 4px;
+            border-right: 2px solid var(--text-secondary);
+            pointer-events: none;
+        }
+
+        .bar-amt { text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .bar-delta { text-align: right; font-size: 12.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+        .chev { color: var(--text-tertiary); font-size: 14px; }
+
+        .legend-line {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 10px;
+        }
+
+        .legend-line .sw-bar { display: inline-block; width: 14px; height: 10px; background: var(--bar); border-radius: 0 3px 3px 0; vertical-align: -1px; margin-right: 5px; }
+        .legend-line .sw-tick { display: inline-block; width: 2px; height: 12px; background: var(--text-secondary); vertical-align: -2px; margin-right: 6px; }
+
+        .empty { color: var(--text-secondary); font-size: 14px; padding: 16px 8px; }
+
+        /* ─── Detail panel ─── */
+        .detail h2 { font-size: 1.05rem; margin: 0 0 2px 0; }
+        .detail .group-label { font-size: 12px; color: var(--text-tertiary); margin-bottom: 14px; }
+
+        .detail-section { margin-top: 20px; }
+
+        .section-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-tertiary);
+            margin: 0 0 10px 0;
+        }
+
+        .section-note { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin: 8px 0 0 0; }
+
+        /* trend columns */
+        .trend {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            align-items: end;
+            height: 150px;
+            border-bottom: 1px solid #56708a;
+            padding: 0 4px;
+        }
+
+        .trend-col { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+
+        .trend-bar {
+            width: 100%;
+            max-width: 46px;
+            background: var(--bar);
+            border-radius: 4px 4px 0 0;
+            min-height: 2px;
+        }
+
+        .trend-bar.actual { background: var(--bar-prior); }
+        .trend-bar.plan {
+            background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+            box-shadow: inset 0 0 0 1px var(--bar);
+        }
+        .trend-bar.selected { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+        .trend-val { font-size: 12px; font-weight: 600; margin-bottom: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+        .trend-axis {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            padding: 6px 4px 0;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        .trend-axis small { display: block; color: var(--text-tertiary); font-size: 10.5px; }
+
+        /* segmented fund bar */
+        .segbar {
+            display: flex;
+            gap: 2px;
+            height: 10px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .segbar span { display: block; height: 100%; min-width: 2px; }
+
+        .fund-list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+
+        .fund-list li {
+            display: grid;
+            grid-template-columns: 12px minmax(0, 1fr) auto 48px;
+            gap: 8px;
+            align-items: center;
+            padding: 5px 0;
+        }
+
+        .fund-list li + li { border-top: 1px solid var(--border-primary); }
+        .swatch { width: 10px; height: 10px; border-radius: 3px; }
+        .fund-list .amt { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+        .fund-list .pct { color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
+
+        /* key/value lines (levy detail) */
+        .kv { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+        .kv li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; padding: 5px 0; align-items: baseline; }
+        .kv li + li { border-top: 1px solid var(--border-primary); }
+        .kv .amt { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+        .kv .chg { color: var(--text-secondary); font-variant-numeric: tabular-nums; text-align: right; min-width: 64px; }
+        .big-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+        .big-num { font-size: 1.4rem; font-weight: 700; }
+        .link-btn { background: none; border: none; color: var(--text-primary); cursor: pointer; padding: 0; font: inherit; font-size: 13px; text-decoration: underline; }
+
+        /* staffing */
+        .staff-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+        .staff-num { font-size: 1.4rem; font-weight: 700; }
+        .staff-sub { color: var(--text-secondary); font-size: 13px; }
+
+        /* budget changes */
+        .chg-summary { font-size: 13px; color: var(--text-secondary); margin: 0 0 10px 0; line-height: 1.5; }
+
+        .chg-cat {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin: 14px 0 6px 0;
+        }
+
+        .chg {
+            border: 1px solid var(--border-primary);
+            border-radius: 8px;
+            background: var(--bg-tertiary);
+            margin-bottom: 6px;
+        }
+
+        .chg summary {
+            list-style: none;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: center;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 13.5px;
+        }
+
+        .chg summary::-webkit-details-marker { display: none; }
+        .chg-amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+        .pill {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: 999px;
+            padding: 1px 7px;
+            margin-left: 6px;
+            white-space: nowrap;
+        }
+
+        .chg-body { padding: 0 12px 10px; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+        .chg-body p { margin: 0 0 6px 0; }
+        .chg-body strong { color: var(--text-primary); font-weight: 600; }
+
+        .review {
+            font-size: 12px;
+            color: var(--text-primary);
+            border-left: 3px solid #ecc94b;
+            padding-left: 8px;
+        }
+
+        /* tooltip */
+        .tip {
+            position: fixed;
+            z-index: 50;
+            pointer-events: none;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            padding: 8px 10px;
+            font-size: 12.5px;
+            line-height: 1.5;
+            max-width: 280px;
+        }
+
+        .tip strong { display: block; font-size: 13px; margin-bottom: 2px; }
+        .tip .muted { color: var(--text-secondary); }
+
+        /* notes */
+        .notes {
+            margin-top: 28px;
+            font-size: 13.5px;
+            color: var(--text-secondary);
+        }
+
+        .notes summary { cursor: pointer; font-weight: 600; color: var(--text-primary); }
+        .notes ul { line-height: 1.7; padding-left: 18px; }
+        .notes a { color: var(--accent-primary); }
+
+        .status { text-align: center; color: var(--text-secondary); padding: 60px 20px; }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-quaternary);
+            font-size: 13px;
+            border-top: 1px solid var(--border-primary);
+        }
+
+        @media (max-width: 960px) {
+            .layout { grid-template-columns: 1fr; }
+            .kpis { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 0 16px 40px; }
+            .search-wrap { margin-left: 0; width: 100%; }
+            .search { width: 100%; }
+            .search-results { width: 100%; }
+            .bars-head, .bar-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 72px 14px; }
+            .bars-head .delta-h, .bar-delta { display: none; }
+            .kpi-value { font-size: 1.4rem; }
+            .tab-list { gap: 18px; }
+            .timeline { max-width: 100%; overflow-x: auto; }
+            .timeline button { padding: 4px 9px; }
+            .tax-top, .tax-notes { grid-template-columns: 1fr; }
+            .tax-results { grid-template-columns: 1fr 1fr; }
+            .tax-results .kpi:last-of-type { grid-column: 1 / -1; }
+            .tax-table .share-col { display: none; }
+            .tax-table td, .tax-table th { padding: 8px 6px; }
+        }
+    </style>
+    <link rel="stylesheet" href="../css/navbar.css">
+    <script src="../js/navbar.js"></script>
+</head>
+<body>
+    <div id="app">
+        <nav class="mx-nav" aria-label="Site">
+            <a href="/" class="mx-nav-logo" title="Minnesota Explained home">MX</a>
+            <div class="mx-nav-text">
+                <div class="mx-nav-title">Minneapolis Budget Explorer</div>
+                <div class="mx-nav-subtitle">Minnesota Explained — City of Minneapolis {{ cfg.title }}</div>
+            </div>
+            <button class="mx-nav-toggle" type="button" aria-label="Toggle dark mode"><span class="mx-nav-toggle-slider"></span></button>
+        </nav>
+
+        <div class="container">
+            <div v-if="loading" class="status">Loading the budget…</div>
+            <div v-else-if="error" class="status">Could not load the budget data — {{ error }}</div>
+
+            <template v-else>
+                <div class="tab-nav">
+                    <div class="tab-list" role="tablist" aria-label="Sections">
+                        <button v-for="t in TABS" :key="t.id" role="tab" class="tab-btn" :class="{ active: tab === t.id }"
+                                :aria-selected="tab === t.id" @click="setTab(t.id)">{{ t.label }}</button>
+                    </div>
+                </div>
+                <div v-if="doc !== DEFAULT_DOC && tab !== 'taxes'" class="archive-note">
+                    <span>You're viewing figures from an earlier book, the <strong>{{ cfg.title }}</strong>.</span>
+                    <button class="link-btn" @click="setDoc(DEFAULT_DOC)">Back to the {{ DOCS[DEFAULT_DOC].title }}</button>
+                </div>
+
+                <!-- ===== Overview ===== -->
+                <section v-if="tab === 'overview'" role="tabpanel" aria-label="Overview">
+                    <div class="page-intro">
+                        <h1 v-if="doc === '2027_recommended'">Where Minneapolis's money would go in 2027</h1>
+                        <h1 v-else>Where Minneapolis's money goes in 2026</h1>
+                        <p v-if="doc === '2027_recommended'">
+                            The Mayor proposed the 2027-28 budget on August 12, 2026. The City Council amends and adopts it
+                            in December. These figures compare the proposal with the 2026 adopted budget. Click a tile to
+                            explore it in <strong>Drilldown</strong>, or see what it means for your own bill in <strong>Your taxes</strong>.
+                        </p>
+                        <p v-else>
+                            The City Council adopted the 2026 budget on December 9, 2025. Click a tile to explore it in
+                            <strong>Drilldown</strong>.
+                        </p>
+                    </div>
+
+                    <div class="flow" v-if="flowArt">
+                        <div class="tile-head">How the money flows in {{ cfg.main }}</div>
+                        <div class="flow-scroll">
+                            <svg class="flow-svg" :view-box.camel="`0 0 ${flowArt.W} ${flowArt.H}`" role="img" :style="{ aspectRatio: `${flowArt.W} / ${flowArt.H}` }"
+                                 :aria-label="`Money flow: ${money(flowArt.totalIn)} of revenue into City Hall, including ${money(flowData.sources[0].amount)} of property tax, then through ${flowData.funds.length} funds to ${flowData.groups.length} groups of departments.`"
+                                 @mouseleave="tip = null">
+                                <path v-for="(r, i) in flowArt.ribbons" :key="'r' + i" class="ribbon" :d="r.d"
+                                      :style="{ fill: r.fill, fillOpacity: r.op }"
+                                      @mousemove="tipAt($event, r.tip)" @click="r.click && r.click()"></path>
+                                <g v-for="o in flowArt.objects" :key="o.id" class="flow-obj" :class="{ clickable: !!o.click }"
+                                   @mousemove="tipAt($event, o.tip)" @click="o.click && o.click()">
+                                    <path v-for="(sh, i) in o.shapes" :key="i" :d="sh.d"
+                                          :style="{ fill: sh.fill || 'none', stroke: sh.stroke || 'none', strokeWidth: sh.sw || 0 }"></path>
+                                </g>
+                                <text v-for="(t, i) in flowArt.texts" :key="'t' + i" :x="t.x" :y="t.y" :class="t.cls"
+                                      :text-anchor="t.anchor || 'start'">{{ t.text }}<tspan v-if="t.sub" class="ft-amt" dx="7">{{ t.sub }}</tspan></text>
+                            </svg>
+                        </div>
+                        <p class="section-note flow-note">
+                            Band widths are to scale. {{ money(flowArt.totalIn) }} comes in and {{ money(flowArt.totalOut) }} goes out;
+                            money moved between City funds is left out. Tower heights show each department's spending (largest four per group).
+                            Hover for amounts; click anything to explore it.
+                        </p>
+                    </div>
+
+                    <div class="tile-head">The budget</div>
+                    <div class="kpis">
+                        <button class="kpi kpi-link" @click="openDrill('spending')">
+                            <div class="kpi-label">{{ cfg.main }} spending</div>
+                            <div class="kpi-value">{{ money(headline.spend) }}</div>
+                            <div class="kpi-sub">{{ pctChange(headline.spend, headline.spendPrior) }} from {{ cfg.main - 1 }} · excludes transfers between City funds</div>
+                        </button>
+                        <button class="kpi kpi-link" @click="openDrill('spending', 'general')">
+                            <div class="kpi-label">General Fund</div>
+                            <div class="kpi-value">{{ money(headline.gf) }}</div>
+                            <div class="kpi-sub">{{ pctChange(headline.gf, headline.gfPrior) }} from {{ cfg.main - 1 }} · the main operating fund</div>
+                        </button>
+                        <button class="kpi kpi-link" @click="openDrill('revenue')">
+                            <div class="kpi-label">{{ cfg.main }} revenue</div>
+                            <div class="kpi-value">{{ money(overview.revenue) }}</div>
+                            <div class="kpi-sub">{{ pctChange(overview.revenue, overview.revenuePrior) }} from {{ cfg.main - 1 }} · taxes, fees and aid, before borrowing and transfers</div>
+                        </button>
+                        <button class="kpi kpi-link" @click="openDrill('spending')">
+                            <div class="kpi-label">Budgeted staff</div>
+                            <div class="kpi-value">{{ fmtFte(headline.fte) }} FTE</div>
+                            <div class="kpi-sub">{{ signed(headline.fte - headline.ftePrior, 1) }} from {{ cfg.main - 1 }} · full-time equivalents</div>
+                        </button>
+                        <button class="kpi kpi-link" @click="openDept(overview.largest.id)">
+                            <div class="kpi-label">Largest department</div>
+                            <div class="kpi-value">{{ money(overview.largest.now) }}</div>
+                            <div class="kpi-sub">{{ overview.largest.name }} · {{ pct(overview.largest.now / headline.spend) }} of all {{ cfg.main }} City spending</div>
+                        </button>
+                        <button class="kpi kpi-link" @click="openDept(overview.grower.id)">
+                            <div class="kpi-label">Biggest increase</div>
+                            <div class="kpi-value">{{ signedMoney(overview.grower.now - overview.grower.prior) }}</div>
+                            <div class="kpi-sub">{{ overview.grower.name }} · {{ pctChange(overview.grower.now, overview.grower.prior) }} from {{ cfg.main - 1 }}</div>
+                        </button>
+                        <button class="kpi kpi-link" @click="openDept(overview.cutter.id)">
+                            <div class="kpi-label">Biggest decrease</div>
+                            <div class="kpi-value">{{ signedMoney(overview.cutter.now - overview.cutter.prior) }}</div>
+                            <div class="kpi-sub">{{ overview.cutter.name }} · {{ pctChange(overview.cutter.now, overview.cutter.prior) }} from {{ cfg.main - 1 }}</div>
+                        </button>
+                        <div class="kpi">
+                            <div class="kpi-label">Itemized budget changes</div>
+                            <div class="kpi-value">{{ overview.changeCount }}</div>
+                            <div class="kpi-sub">Net {{ signedMoney(overview.changeNet) }} · cuts and additions listed by department</div>
+                        </div>
+                    </div>
+
+                    <div class="tile-head">Property tax</div>
+                    <div class="kpis">
+                        <button class="kpi kpi-link" @click="openDrill('levy')" :disabled="!hasLevy">
+                            <div class="kpi-label">{{ cfg.main }} property tax levy</div>
+                            <div class="kpi-value">{{ money(headline.levy) }}</div>
+                            <div class="kpi-sub">{{ pctChange(headline.levy, headline.levyPrior) }} ({{ signedMoney(headline.levy - headline.levyPrior) }}) from {{ cfg.main - 1 }}</div>
+                        </button>
+                        <template v-if="hasLevy">
+                            <div class="kpi">
+                                <div class="kpi-label">Above last year's plan</div>
+                                <div class="kpi-value">{{ signedMoney(levyData.totals.above_plan) }}</div>
+                                <div class="kpi-sub">The 2026 budget planned a {{ money(levyData.totals.plan_2027_in_2026_book) }} levy for 2027</div>
+                            </div>
+                            <button class="kpi kpi-link" @click="openDrill('levy', 'all', ['l:general_fund'])">
+                                <div class="kpi-label">Share of increase to the General Fund</div>
+                                <div class="kpi-value">{{ pct(overview.gfLevy.share_of_increase) }}</div>
+                                <div class="kpi-sub">{{ signedMoney(overview.gfLevy.change) }} · largest estimated driver: {{ overview.levyDriver.name }} {{ signedMoney(overview.levyDriver.levy_change) }}</div>
+                            </button>
+                        </template>
+                        <button class="kpi kpi-link" @click="setTab('taxes')">
+                            <div class="kpi-label">Median homeowner, City tax</div>
+                            <div class="kpi-value">{{ dollars(cfg.medianTax) }}</div>
+                            <div class="kpi-sub">About +${{ cfg.medianHome }} a year · {{ doc === '2027_recommended' ? "City's 2026 figure plus its estimated increase" : 'City estimate' }} for a $333K home</div>
+                        </button>
+                    </div>
+
+                    <button class="cta" @click="setTab('taxes')">
+                        <span><strong>What would you pay?</strong> Enter your home's value to see your City property tax for 2026 and 2027, and where each dollar goes.</span>
+                        <span class="chev">›</span>
+                    </button>
+                </section>
+
+                <!-- ===== Drilldown ===== -->
+                <section v-if="tab === 'drilldown'" role="tabpanel" aria-label="Drilldown">
+                <div class="controls">
+                    <div class="seg" role="group" aria-label="What to show">
+                        <button :class="{ active: view === 'spending' }" @click="setView('spending')">Spending</button>
+                        <button :class="{ active: view === 'revenue' }" @click="setView('revenue')">Revenue</button>
+                        <button v-if="hasLevy" :class="{ active: view === 'levy' }" @click="setView('levy')">Property tax</button>
+                    </div>
+                    <div class="seg timeline" role="group" aria-label="Year">
+                        <button v-for="y in viewYears" :key="y" :class="{ active: year === y, [basisOf(y)]: true }"
+                                :aria-pressed="year === y" @click="year = y">
+                            {{ y }}<small>{{ basisOf(y) }}</small>
+                        </button>
+                    </div>
+                    <select v-if="view !== 'levy'" class="select" v-model="fund" aria-label="Fund">
+                        <option value="all">All funds</option>
+                        <option v-for="f in fundOptions" :key="f.id" :value="f.id">{{ f.name }}</option>
+                    </select>
+                    <div class="search-wrap">
+                        <input class="search" v-model="query" type="search" placeholder="Find a department or program"
+                               aria-label="Find a department or program" @keydown.esc="query = ''">
+                        <div v-if="searchResults.length" class="search-results">
+                            <button v-for="r in searchResults" :key="r.key" @click="jump(r)">
+                                {{ r.label }}<span class="kind">{{ r.kind }}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="layout">
+                    <!-- Drilldown list -->
+                    <section class="panel" aria-live="polite">
+                        <div class="crumbs" aria-label="Breadcrumb" v-if="trail.length > 1">
+                            <template v-for="(n, i) in trail" :key="n.key">
+                                <span v-if="i" class="sep">›</span>
+                                <span v-if="i === trail.length - 1" class="current">{{ n.label }}</span>
+                                <button v-else @click="goTo(i)">{{ n.label }}</button>
+                            </template>
+                        </div>
+
+                        <div class="level-head">
+                            <h2 class="level-title">{{ current.label }}</h2>
+                            <div class="level-total">{{ money(amountOf(current, shownYear)) }}</div>
+                        </div>
+                        <p class="level-note">{{ levelNote }}</p>
+
+                        <template v-if="rows.length">
+                            <div class="bars-head">
+                                <span>{{ childKindLabel }}</span>
+                                <span>{{ shownYear }}</span>
+                                <span class="num">Amount</span>
+                                <span class="num delta-h">{{ rowPriorYear ? 'vs ' + rowPriorYear : '' }}</span>
+                                <span></span>
+                            </div>
+                            <button v-for="r in rows" :key="r.node.key"
+                                    class="bar-row" :class="{ clickable: r.node.hasChildren || r.node.opens }"
+                                    :aria-label="`${r.node.label}: ${money(r.amount)}${r.node.hasChildren || r.node.opens ? ', open' : ''}`"
+                                    @click="(r.node.hasChildren || r.node.opens) && open(r.node)"
+                                    @mousemove="showTip($event, r)" @mouseleave="tip = null">
+                                <span class="bar-name">{{ r.node.label }}<small v-if="r.node.sub">{{ r.node.sub }}</small></span>
+                                <span class="bar-track">
+                                    <span class="bar-fill" :style="{ width: barWidth(r.amount) }"></span>
+                                    <span v-if="r.prior != null && r.prior > 0" class="bar-prior" :style="{ width: barWidth(r.prior) }"></span>
+                                </span>
+                                <span class="bar-amt">{{ money(r.amount) }}</span>
+                                <span class="bar-delta">{{ r.prior != null ? pctChange(r.amount, r.prior) : '' }}</span>
+                                <span class="chev">{{ r.node.hasChildren || r.node.opens ? '›' : '' }}</span>
+                            </button>
+                            <div class="legend-line">
+                                <span><span class="sw-bar"></span>{{ shownYear }} {{ basisOf(shownYear) }}</span>
+                                <span v-if="rowPriorYear"><span class="sw-tick"></span>{{ rowPriorYear }} {{ basisOf(rowPriorYear) }}</span>
+                            </div>
+                        </template>
+                        <div v-else class="empty">{{ emptyMessage }}</div>
+                    </section>
+
+                    <!-- Detail panel -->
+                    <aside class="panel detail">
+                        <h2>{{ current.label }}</h2>
+                        <div class="group-label">{{ detailSubtitle }}</div>
+
+                        <div class="detail-section" v-if="trend.length">
+                            <div class="section-title">{{ { spending: 'Spending', revenue: 'Revenue', levy: 'Levy' }[view] }} by year{{ fund !== 'all' && view !== 'levy' ? ' · ' + fundName(fund) : '' }}</div>
+                            <div class="trend" :style="{ gridTemplateColumns: `repeat(${trend.length}, 1fr)` }" @mouseleave="tip = null">
+                                <div class="trend-col" v-for="t in trend" :key="t.year"
+                                     :class="{ pickable: viewYears.includes(t.year) && t.year !== year }"
+                                     @click="viewYears.includes(t.year) && (year = t.year)"
+                                     @mousemove="showTrendTip($event, t)">
+                                    <div class="trend-val" v-if="t.year === shownYear || t.year === trend[trend.length - 1].year">{{ money(t.amount) }}</div>
+                                    <div class="trend-bar" :class="{ actual: t.basis === 'actual', plan: t.basis === 'plan', selected: t.year === shownYear }"
+                                         :style="{ height: trendHeight(t.amount) }"></div>
+                                </div>
+                            </div>
+                            <div class="trend-axis" :style="{ gridTemplateColumns: `repeat(${trend.length}, 1fr)` }">
+                                <div v-for="t in trend" :key="t.year">{{ t.year }}<small>{{ t.basis }}</small></div>
+                            </div>
+                            <p class="section-note">{{ trendCaption }}</p>
+                        </div>
+
+                        <!-- property tax detail -->
+                        <template v-if="view === 'levy'">
+                            <div class="detail-section" v-if="levyPlan">
+                                <div class="section-title">Against last year's plan</div>
+                                <p class="section-note" style="margin-top:0">
+                                    The 2026 budget planned {{ money(levyPlan.plan) }} for 2027. The Mayor recommends
+                                    {{ money(levyPlan.rec) }}: {{ signedMoney(levyPlan.rec - levyPlan.plan) }} versus the plan.
+                                </p>
+                            </div>
+                            <div class="detail-section" v-if="levyDept">
+                                <div class="section-title">How the estimate is built</div>
+                                <ul class="kv">
+                                    <li v-for="y in [2026, 2027]" :key="y">
+                                        <span>{{ y }}: General Fund spending {{ money(levyDept['gf_spending_' + y]) }}, minus own revenue {{ money(levyDept['dept_gf_revenue_' + y]) }}</span>
+                                        <span class="amt">{{ money(levyDept['net_gf_cost_' + y]) }}</span>
+                                        <span class="chg">× {{ pct(levyRatio[y]) }}</span>
+                                    </li>
+                                </ul>
+                                <p class="section-note">The levy pays for {{ pct(levyRatio[2026]) }} of net General Fund cost in 2026 and {{ pct(levyRatio[2027]) }} in 2027. Each department's share is its net cost times that rate. This is an estimate: General Fund money isn't earmarked by department.</p>
+                                <p class="section-note"><button class="link-btn" @click="jumpToSpending(levyDept.department)">See {{ current.label }} spending</button></p>
+                            </div>
+                            <template v-if="current.kind === 'levycomp' && current.id === 'general_fund' || current.kind === 'root'">
+                                <div class="detail-section">
+                                    <div class="section-title">General Fund revenue, 2026 → 2027</div>
+                                    <ul class="kv">
+                                        <li v-for="r in gfRevenueMix" :key="r.id">
+                                            <span>{{ r.name }}</span><span class="amt">{{ money(r.y27) }}</span><span class="chg">{{ signedMoney(r.y27 - r.y26) }}</span>
+                                        </li>
+                                    </ul>
+                                    <p class="section-note">"Taxes" is mostly the General Fund levy, budgeted at an assumed ~96% collection rate. Non-levy revenue falls, so the levy rises more than spending.</p>
+                                </div>
+                                <div class="detail-section">
+                                    <div class="section-title">General Fund spending by type, 2026 → 2027</div>
+                                    <ul class="kv">
+                                        <li v-for="r in gfSpendMix" :key="r.id">
+                                            <span>{{ r.name }}</span><span class="amt">{{ money(r.y27) }}</span><span class="chg">{{ signedMoney(r.y27 - r.y26) }}</span>
+                                        </li>
+                                    </ul>
+                                    <p class="section-note">Excludes transfers out. Wage, benefit and internal-service-charge growth is most of the increase.</p>
+                                </div>
+                            </template>
+                        </template>
+
+                        <div class="detail-section" v-if="fundMix.length > 1 && fund === 'all' && view !== 'levy'">
+                            <div class="section-title">By fund, {{ year }}</div>
+                            <div class="segbar" role="img" :aria-label="'Fund mix: ' + fundMix.map(f => f.name + ' ' + pct(f.share)).join(', ')">
+                                <span v-for="f in fundMix" :key="f.id" :style="{ width: (f.share * 100) + '%', background: fundColor(f.id) }"></span>
+                            </div>
+                            <ul class="fund-list">
+                                <li v-for="f in fundMix" :key="f.id">
+                                    <span class="swatch" :style="{ background: fundColor(f.id) }"></span>
+                                    <span>{{ f.name }}</span>
+                                    <span class="amt">{{ money(f.amount) }}</span>
+                                    <span class="pct">{{ pct(f.share) }}</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="detail-section" v-if="staff">
+                            <div class="section-title">Budgeted staff</div>
+                            <div class="staff-line">
+                                <span class="staff-num">{{ fmtFte(staff.now) }} FTE</span>
+                                <span class="staff-sub">in {{ staff.year }} {{ basisOf(staff.year) }}<template v-if="staff.prior != null"> · {{ signed(staff.now - staff.prior, 2) }} from {{ staff.year - 1 }}</template> · {{ fmtFte(staff.first) }} in {{ staff.firstYear }}</span>
+                            </div>
+                        </div>
+
+                        <div class="detail-section" v-if="programCompare">
+                            <div class="section-title">About the program figures</div>
+                            <p class="section-note" style="margin-top:0">{{ programCompare }}</p>
+                        </div>
+
+                        <div class="detail-section" v-if="changes.items.length">
+                            <div class="section-title">{{ cfg.main }} budget changes{{ view === 'levy' ? ' · General Fund' : '' }}</div>
+                            <p class="chg-summary">
+                                Itemized changes from the {{ cfg.main - 1 }} budget: net {{ signedMoney(changes.net) }}
+                                ({{ signedMoney(changes.ongoing) }} ongoing, {{ signedMoney(changes.oneTime) }} one-time).
+                                These items don't add up to the total change: the City doesn't itemize inflationary growth.
+                            </p>
+                            <template v-for="g in changes.groups" :key="g.category">
+                                <div class="chg-cat">{{ g.category }}</div>
+                                <details class="chg" v-for="c in g.items" :key="c.id">
+                                    <summary>
+                                        <span>{{ c.title.replace(/^[a-z] (?=[A-Z])/, '') }}<span v-if="c.dur" class="pill">{{ c.dur }}</span><span v-if="c.fte" class="pill">{{ signed(c.fte, 2) }} FTE</span></span>
+                                        <span class="chg-amt">{{ signedMoney(c.amount_net) }}</span>
+                                    </summary>
+                                    <div class="chg-body">
+                                        <p v-if="c.description">{{ c.description }}</p>
+                                        <p v-if="c.amount_2028 != null">2028: {{ signedMoney(c.amount_2028) }}</p>
+                                        <p v-if="c.equity_service_impact"><strong>Equity and service impact:</strong> {{ c.equity_service_impact }}</p>
+                                        <p v-if="c.performance_impact"><strong>Performance impact:</strong> {{ c.performance_impact }}</p>
+                                        <p v-if="c.department !== currentDeptId" class="section-note">Listed under {{ deptName(c.department) }}.</p>
+                                        <p v-for="n in (c.needs_review || [])" :key="n" class="review">Note: {{ n }}</p>
+                                        <p v-if="c.note" class="review">Note: {{ c.note }}</p>
+                                        <p class="section-note">Budget book p. {{ c.page }}</p>
+                                    </div>
+                                </details>
+                            </template>
+                        </div>
+                        <div class="detail-section" v-else-if="view === 'spending' && changes.deptCount === 0 && currentDeptId">
+                            <div class="section-title">{{ cfg.main }} budget changes</div>
+                            <p class="section-note" style="margin-top:0">No itemized changes: the budget keeps this department at its current service level, plus inflation.</p>
+                        </div>
+                    </aside>
+                </div>
+                </section>
+
+                <!-- ===== Your taxes ===== -->
+                <section v-if="tab === 'taxes'" role="tabpanel" aria-label="Your taxes">
+                    <div v-if="!taxRate" class="status">Property tax data could not be loaded.</div>
+                    <template v-else>
+                    <div class="page-intro">
+                        <h1>What you pay the City</h1>
+                        <p>
+                            Enter your home's value to estimate the <strong>City of Minneapolis</strong> part of your
+                            property tax in 2026 and under the Mayor's proposed 2027 levy, and where each dollar goes.
+                            Hennepin County, Minneapolis Public Schools and regional districts tax your home separately;
+                            they aren't included.
+                        </p>
+                    </div>
+
+                    <div class="tax-top">
+                        <div class="panel tax-inputs">
+                            <label class="field">
+                                <span class="field-label">Home value</span>
+                                <span class="affix-input"><span>$</span>
+                                    <input type="number" min="0" step="5000" v-model.number="homeValue" aria-label="Home value in dollars">
+                                </span>
+                                <small>Your estimated market value from the County. The median Minneapolis home was $333,000.</small>
+                            </label>
+                            <label class="check">
+                                <input type="checkbox" v-model="homestead">
+                                <span>I own and live in this home (homestead)</span>
+                            </label>
+                            <label class="field">
+                                <span class="field-label">Change in its value for 2027</span>
+                                <span class="affix-input narrow">
+                                    <input type="number" step="0.5" v-model.number="valueGrowth" aria-label="Change in value for 2027, percent"><span>%</span>
+                                </span>
+                                <small>Residential values citywide rose 2.8% for 2027 taxes.</small>
+                            </label>
+                        </div>
+                        <div class="tax-results">
+                            <div class="kpi">
+                                <div class="kpi-label">2026 adopted</div>
+                                <div class="kpi-value">{{ dollars(myTax.t26) }}</div>
+                                <div class="kpi-sub">{{ dollars(myTax.t26 / 12) }} a month · on {{ dollars(myTax.v26) }}</div>
+                            </div>
+                            <div class="kpi">
+                                <div class="kpi-label">2027 proposed</div>
+                                <div class="kpi-value">{{ dollars(myTax.t27) }}</div>
+                                <div class="kpi-sub">{{ dollars(myTax.t27 / 12) }} a month · on {{ dollars(myTax.v27) }}</div>
+                            </div>
+                            <div class="kpi">
+                                <div class="kpi-label">Change</div>
+                                <div class="kpi-value">{{ signedDollars(myTax.t27 - myTax.t26) }}</div>
+                                <div class="kpi-sub">{{ pctChange(myTax.t27, myTax.t26) }} · {{ signedDollars((myTax.t27 - myTax.t26) / 12) }} a month</div>
+                            </div>
+                            <p class="section-note tax-caveat">
+                                Estimate of the City portion only. Your bill also depends on the assessor's value, how values
+                                shift between property types, and special assessments. The Council sets the final 2027 levy in December.
+                            </p>
+                        </div>
+                    </div>
+
+                    <section class="panel">
+                        <div class="level-head">
+                            <h2 class="level-title">Where your City property tax goes</h2>
+                            <div class="level-total">{{ dollars(myTax.t27) }}</div>
+                        </div>
+                        <p class="level-note">Each line's share of the City levy, applied to your tax. City department amounts are estimates (see below).</p>
+                        <div class="table-wrap">
+                        <table class="tax-table">
+                            <thead>
+                                <tr>
+                                    <th>Where it goes</th>
+                                    <th class="num share-col">2026 share</th>
+                                    <th class="num">2026</th>
+                                    <th class="num share-col">2027 share</th>
+                                    <th class="num">2027</th>
+                                    <th class="num">Change</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="r in taxTable.rows" :key="r.id" :class="{ 'other-row': r.other }"
+                                    @click="r.other && (showAllTax = true)">
+                                    <td>
+                                        <span v-if="r.other"><button class="link-btn">{{ r.name }}</button></span>
+                                        <span v-else>{{ r.name }}</span>
+                                        <small>{{ r.sub }}</small>
+                                    </td>
+                                    <td class="num share-col">{{ pct1(r.s26) }}</td>
+                                    <td class="num">{{ dollars(r.d26) }}</td>
+                                    <td class="num share-col">{{ pct1(r.s27) }}</td>
+                                    <td class="num strong">{{ dollars(r.d27) }}</td>
+                                    <td class="num" :class="{ up: r.d27 > r.d26 + 0.5, down: r.d27 < r.d26 - 0.5 }">{{ pctChange(r.d27, r.d26) || '—' }}</td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td>Total City property tax</td>
+                                    <td class="num share-col">100%</td>
+                                    <td class="num">{{ dollars(myTax.t26) }}</td>
+                                    <td class="num share-col">100%</td>
+                                    <td class="num">{{ dollars(myTax.t27) }}</td>
+                                    <td class="num">{{ pctChange(myTax.t27, myTax.t26) }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                        </div>
+                        <p v-if="showAllTax" class="section-note"><button class="link-btn" @click="showAllTax = false">Show fewer lines</button></p>
+                    </section>
+
+                    <div class="tax-notes">
+                        <div class="panel">
+                            <h2>How this is calculated</h2>
+                            <ul class="kv steps">
+                                <li><span>Home value, 2026 → 2027</span><span class="amt">{{ dollars(myTax.v26) }} → {{ dollars(myTax.v27) }}</span></li>
+                                <li v-if="homestead"><span>Homestead exclusion (none above $517,200)</span><span class="amt">−{{ dollars(myTax.ex26) }} → −{{ dollars(myTax.ex27) }}</span></li>
+                                <li><span>Tax capacity: 1% of taxable value up to $500,000, 1.25% above</span><span class="amt">{{ dollars(myTax.cap26) }} → {{ dollars(myTax.cap27) }}</span></li>
+                                <li><span>City tax rate (share of tax capacity)</span><span class="amt">{{ pct1(taxRate[2026]) }} → {{ pct1(taxRate[2027]) }}</span></li>
+                                <li><span>City property tax</span><span class="amt">{{ dollars(myTax.t26) }} → {{ dollars(myTax.t27) }}</span></li>
+                            </ul>
+                            <p class="section-note">
+                                The 2026 rate comes from the City's own example: $2,272 for the median $333,000 home. The 2027 rate
+                                scales it by the proposed levy ({{ pctChange(levyData.totals.levy_2027, levyData.totals.levy_2026) }})
+                                and the City's preliminary tax base ({{ pctChange(TAX.ntc[2027], TAX.ntc[2026]) }}, because
+                                commercial and industrial values fell). The City estimates the median homeowner pays about
+                                $409 more in 2027; this method gives that if the median home's value rose about
+                                {{ (impliedMedianGrowth * 100).toFixed(1) }}%.
+                            </p>
+                            <p class="section-note">
+                                Department amounts split the General Fund levy by each department's General Fund cost, net of
+                                its own fees and charges. General Fund money isn't earmarked, so these are estimates. The other
+                                lines (Park Board, debt service, capital, pensions and boards) are separate levies and exact.
+                                {{ homestead ? '' : 'Non-homestead homes are treated as a single-unit rental (no exclusion, same rates); buildings with 2 to 3 units pay 1.25% on all value.' }}
+                                Not included: fiscal disparities (regional sharing of business tax base), special assessments and
+                                the State's homeowner refund.
+                            </p>
+                        </div>
+                        <div class="panel">
+                            <h2>Does the City tax income?</h2>
+                            <p class="section-note">
+                                No. Minnesota cities can't levy an income tax; income tax goes only to the State and the federal
+                                government. Property tax is the main tax the City collects from residents. Renters don't get a
+                                City tax bill, but their landlord's property tax is built into rent.
+                            </p>
+                            <p class="section-note">
+                                The City also collects some money indirectly: a 0.5% City sales tax and downtown taxes on meals,
+                                lodging and entertainment (largely for the Convention Center and stadium obligations), franchise
+                                fees on gas and electric bills, and utility charges for water, sewer and trash.
+                            </p>
+                        </div>
+                    </div>
+                    </template>
+                </section>
+
+                <details class="notes" v-if="tab !== 'taxes'">
+                    <summary>About these numbers</summary>
+                    <ul v-if="doc === '2027_recommended'">
+                        <li>Source: City of Minneapolis, <em>2027-28 Mayor's Recommended Budget</em> (August 12, 2026). Spending by department comes from Schedule 3; revenue from Schedule 2; divisions, staff and budget changes from each department's pages. This is a proposal: the Council adopts the final budget in December.</li>
+                        <li>2024 and 2025 are <strong>actual</strong> spending; 2026 is the <strong>adopted</strong> budget as restated in this book; 2027 is <strong>proposed</strong>; 2028 is the <strong>plan</strong> (hatched). The restated 2026 differs in places from the 2026 book, so compare 2027 with the 2026 shown here.</li>
+                        <li>The schedules keep today's departments. The proposal would merge Communications with Neighborhood &amp; Community Relations, fold Racial Equity, Inclusion &amp; Belonging into Human Resources, and fold Performance Management &amp; Innovation into Public Service Administration. Division figures (2027-2028 only) come from department pages, which already follow the new structure.</li>
+                        <li>Totals include <strong>transfers between City funds</strong> (shown as "Interfund transfers"), so they add up to {{ money(scheduleTotal) }} in 2027. The City's headline {{ money(headline.spend) }} leaves them out.</li>
+                        <li>Property tax: the levy tables are images in both budget books; the values were transcribed and checked against the printed totals. The levy-by-department figures are an <strong>estimate</strong> that spreads the General Fund levy in proportion to each department's net General Fund cost.</li>
+                        <li>Earlier book: the <em>2026 Adopted Budget</em> adds 2023 actuals and 2026 programs under the old department structure. <button class="link-btn" @click="setDoc('2026_adopted')">View its figures</button></li>
+                        <li>Data: <a href="data/budget_2027_recommended.json">budget_2027_recommended.json</a> ({{ checks }} consistency checks), CSV files in <a href="data/csv_2027/">data/csv_2027</a>, and the property tax analysis in <a href="data/PROPERTY_TAX.md">PROPERTY_TAX.md</a>.</li>
+                    </ul>
+                    <ul v-else>
+                        <li>This is an earlier book. <button class="link-btn" @click="setDoc(DEFAULT_DOC)">Back to the {{ DOCS[DEFAULT_DOC].title }}</button></li>
+                        <li>Source: City of Minneapolis, <em>2026 Adopted Budget</em> (December 9, 2025). Spending by department comes from Schedule 3; revenue from Schedule 2; programs, staff and budget changes from each department's pages.</li>
+                        <li>Totals in this explorer include <strong>transfers between City funds</strong> (2026: {{ money(transfersMain) }}), so they add up to {{ money(scheduleTotal) }}. The City's headline figure of {{ money(headline.spend) }} leaves those transfers out. Most transfers sit in "Other/Non-Departmental".</li>
+                        <li>2023 and 2024 are <strong>actual</strong> spending; 2025 and 2026 are <strong>adopted budgets</strong>. Comparing an adopted year with an actual year mixes plans and results.</li>
+                        <li>Program figures exist only for 2026 and come from department pages. For a few departments those pages assign debt service, capital or grants differently from Schedule 3; the detail panel says when the two disagree.</li>
+                        <li>"Revenue" includes bond proceeds and use of fund balance (borrowing and reserves) and transfers between funds; they are shown in separate groups because they aren't new money.</li>
+                        <li>Independent boards (Park Board, Municipal Building Commission and others) adopt their own budgets; only the City's capital contributions to them appear here.</li>
+                        <li>The data behind this page, with every number's page reference and {{ checks }} consistency checks, is in <a href="data/budget_2026_adopted.json">budget_2026_adopted.json</a>, with CSV files in <a href="data/csv/">data/csv</a>.</li>
+                    </ul>
+                </details>
+            </template>
+        </div>
+
+        <div v-if="tip" class="tip" :style="{ left: tip.x + 'px', top: tip.y + 'px' }">
+            <strong>{{ tip.title }}</strong>
+            <div v-for="l in tip.lines" :key="l" :class="{ muted: l.startsWith('·') }">{{ l.replace(/^· /, '') }}</div>
+        </div>
+
+        <footer>Minnesota Explained — Minneapolis Budget Explorer</footer>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'dark');
+
+        const DOCS = {
+            '2027_recommended': {
+                short: '2027 proposed', title: "2027-28 Mayor's Recommended Budget",
+                url: './data/budget_2027_recommended.json', levyUrl: './data/property_tax_2026_2027.json',
+                years: [2024, 2025, 2026, 2027, 2028], main: 2027, medianHome: 409,
+                basis: y => y <= 2025 ? 'actual' : y === 2026 ? 'adopted' : y === 2027 ? 'proposed' : 'plan',
+            },
+            '2026_adopted': {
+                short: '2026 adopted', title: '2026 Adopted Budget',
+                url: './data/budget_2026_adopted.json', levyUrl: null,
+                years: [2023, 2024, 2025, 2026], main: 2026, medianHome: 242, levy: { 2026: 544545056, 2025: 504010788 },
+                basis: y => y <= 2024 ? 'actual' : 'adopted',
+            },
+        };
+        DOCS['2027_recommended'].medianTax = 2272 + 409;  // 2026 book's $2,272 plus the 2027 book's estimated +$409 (p. 97)
+        DOCS['2026_adopted'].medianTax = 2272;
+        // The book the page opens on. When the Council's adopted 2027 budget is published, add it to DOCS
+        // and make it the default; the proposal then becomes an earlier book like 2026_adopted.
+        const DEFAULT_DOC = '2027_recommended';
+        const LEVY_URL = './data/property_tax_2026_2027.json';
+        const TABS = [{ id: 'overview', label: 'Overview' }, { id: 'drilldown', label: 'Drilldown' }, { id: 'taxes', label: 'Your taxes' }];
+
+        // City property tax on a home. Minnesota residential class rate: 1% of taxable value up to $500,000,
+        // 1.25% above. Homestead market value exclusion: 40% of value up to $95,000, then $38,000 less 9% of
+        // value above $95,000 (zero from $517,200).
+        const TAX = {
+            medianValue: 333000, medianTax2026: 2272, medianIncrease2027: 409,  // 2026 book; 2027 book p. 97
+            ntc: { 2026: 765745623, 2027: 758785374 },                         // City net tax capacity, 2027 book p. 98
+            defaults: { value: 300000, homestead: true, growth: 0 },
+        };
+        function homesteadExclusion(v) { return v <= 95000 ? 0.4 * v : Math.max(0, 38000 - 0.09 * (v - 95000)); }
+        function taxCapacity(v, homestead) {
+            const t = Math.max(0, v - (homestead ? homesteadExclusion(v) : 0));
+            return Math.min(t, 500000) * 0.01 + Math.max(0, t - 500000) * 0.0125;
+        }
+        // Lines on the City levy other than the General Fund, as residents would name them.
+        const TAX_LINES = {
+            park_board: ['Park Board', 'Separate levy · parks and recreation'],
+            bond_redemption: ['Debt service on City bonds', 'Separate levy'],
+            permanent_improvement: ['Capital projects', 'Separate levy · streets, facilities'],
+            pensions: ['Closed pension funds', 'Separate levy · police, fire, employee'],
+            tra: ["Teachers' pensions (TRA)", 'Separate levy · required by state law'],
+            mbc: ['City Hall & Courthouse (MBC)', 'Separate levy'],
+            mpha: ['Public Housing Authority', 'Separate levy'],
+            bet: ['Board of Estimate and Taxation', 'Separate levy'],
+        };
+        const DEPT_TAX_NAMES = { interfund_transfers: 'Transfers to other City funds', general_revenues: 'General Revenues (non-departmental)' };
+        const TAX_TOP_ROWS = 14;
+        const LEVY_YEARS = [2026, 2027, 2028, 2029, 2030, 2031, 2032];
+        const GROUP_ORDER = ['Office of Community Safety', 'Office of Public Service', 'Executive', 'Legislative',
+            'Non-departmental', 'Self-insurance (internal service)', 'Capital program'];
+        const GROUP_NOTES = {
+            'Office of Community Safety': 'Police, Fire, 911, Emergency Management, Neighborhood Safety',
+            'Office of Public Service': 'Public Works, housing and economic development, health, internal services',
+            'Executive': "Mayor's Office and City Attorney",
+            'Legislative': 'City Council, City Clerk (including elections), City Auditor',
+            'Non-departmental': 'Debt payments, pensions, contingency and transfers between funds',
+            'Self-insurance (internal service)': 'Employee health plans, workers compensation, liability claims',
+            'Capital program': 'Streets, bridges, sewers, water, facilities and capital for independent boards',
+        };
+        const LEVY_NOTES = {
+            general_fund: 'Police, fire, public works and most City services. Click for an estimate by department.',
+            park_board: 'Minneapolis Park & Recreation Board, an independent board',
+            bond_redemption: 'Debt service on property-tax-supported bonds',
+            permanent_improvement: 'Cash for capital projects (streets, parks, facilities)',
+            pensions: 'Closed police, fire and employee pension funds; cut for one year in 2027',
+            tra: "Teachers' Retirement Association, required by state law",
+            mbc: 'City Hall/Courthouse building commission; cut for one year in 2027',
+            bet: 'Board of Estimate and Taxation',
+            mpha: 'Minneapolis Public Housing Authority',
+        };
+        // Fund types shown in the mix; joint venture and unallocated fold into "Other".
+        const FUND_ORDER = ['general', 'special_revenue', 'capital_projects', 'debt_service', 'enterprise',
+            'internal_service', 'component_units'];
+        const REVENUE_CATEGORIES = [
+            { id: 'revenue', label: 'Revenue', sub: 'Taxes, fees, state and federal aid, and other income' },
+            { id: 'financing', label: 'Borrowing and reserves', sub: 'Bond proceeds and use of fund balance' },
+            { id: 'interfund', label: 'Transfers between City funds', sub: 'Money moved from one City fund to another' },
+        ];
+        // Budget-change items filed under a proposed (merged) department also show on today's departments.
+        const CHANGE_EXTRA = { communications: ['communications_ncr'], ncr: ['communications_ncr'] };
+        const CHANGE_CATS = {
+            'General Fund adjustments': 'General Fund', 'Special Revenue adjustments': 'Special revenue funds',
+            'Special Revenue Fund adjustments': 'Special revenue funds', 'Internal Service Funds adjustments': 'Internal service funds',
+            'Transfers': 'Transfers between departments', 'Additional Funding': 'Additional funding',
+        };
+        const REV_NAMES = { taxes: 'Taxes', intergovernmental: 'State and federal aid', charges_for_services: 'Charges for services',
+            transfers: 'Transfers in', licenses_permits: 'Licenses and permits', non_operating: 'Non-operating (interest etc.)',
+            special_assessments: 'Special assessments', fines_forfeits: 'Fines', miscellaneous: 'Miscellaneous', rents: 'Rents' };
+        const EXP_NAMES = { salaries_wages: 'Salaries and wages', fringes: 'Benefits (fringes)', internal_service_charges: 'Internal service charges',
+            contractual_services: 'Contractual services', operating_costs: 'Operating costs', capital_equipment: 'Capital equipment' };
+
+        // ---- Overview money-flow picture (isometric) ----
+        const ISO_C = 0.866, ISO_S = 0.5;
+        const FLOW_GROUP_NAMES = {
+            'Office of Community Safety': 'Community Safety', 'Office of Public Service': 'Public Service',
+            'Executive': 'Mayor & Attorney', 'Legislative': 'Council & Clerk',
+            'Non-departmental': 'Debt & pensions', 'Self-insurance (internal service)': 'Self-insurance',
+            'Capital program': 'Capital projects',
+        };
+        const STONE = '#aab6c5', SLATE = '#7d90a9', DARK = '#3a4a60';
+        const fx = v => v.toFixed(1);
+        const polyPath = pts => 'M' + pts.map(p => fx(p[0]) + ' ' + fx(p[1])).join(' L') + ' Z';
+        const shadeOf = (base, k) => k === 0 ? base : `color-mix(in srgb, ${base}, ${k > 0 ? 'white' : 'black'} ${Math.abs(k)}%)`;
+        const add = (p, v, k = 1) => [p[0] + v[0] * k, p[1] + v[1] * k];
+        const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        const ALONG_A = [ISO_C, -ISO_S], ALONG_B = [ISO_C, ISO_S];   // along the right face; along the left face (toward the front)
+
+        // An isometric box: front-bottom corner at (px, py), a = width along the right face, b = along the left face.
+        function isoBox(px, py, a, b, h, base) {
+            const F = [px, py], R = add(F, ALONG_A, a), L = add(F, ALONG_B, -b), B = add(R, ALONG_B, -b);
+            const up = p => [p[0], p[1] - h];
+            return {
+                F, R, L, B, Ft: up(F), Rt: up(R), Lt: up(L), Bt: up(B), a, b, h,
+                shapes: [
+                    { d: polyPath([L, F, up(F), up(L)]), fill: shadeOf(base, 0) },
+                    { d: polyPath([F, R, up(R), up(F)]), fill: shadeOf(base, -32) },
+                    { d: polyPath([up(F), up(R), up(B), up(L)]), fill: shadeOf(base, 30) },
+                ],
+            };
+        }
+        // Windows on a face: origin = bottom-left corner, dir = unit vector along the face.
+        function isoWindows(origin, dir, len, h, cols, rows, fill, opts = {}) {
+            const out = [], cw = len / cols, rh = h / rows, wu = opts.wu ?? 0.4, wv = opts.wv ?? 0.45;
+            for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+                const u0 = i * cw + cw * (1 - wu) / 2, u1 = u0 + cw * wu;
+                const v0 = j * rh + rh * (1 - wv) / 2 + (opts.lift || 0), v1 = v0 + rh * wv;
+                const p = (u, v) => [origin[0] + dir[0] * u, origin[1] + dir[1] * u - v];
+                out.push({ d: polyPath([p(u0, v0), p(u1, v0), p(u1, v1), p(u0, v1)]), fill });
+            }
+            return out;
+        }
+        // A gable roof on a box, ridge running along the right face.
+        function gableRoof(bx, rh, base) {
+            const M1 = add(mid(bx.Ft, bx.Lt), [0, -rh]), M2 = add(mid(bx.Rt, bx.Bt), [0, -rh]);
+            return [
+                { d: polyPath([bx.Lt, bx.Bt, M2, M1]), fill: shadeOf(base, 20) },
+                { d: polyPath([bx.Lt, bx.Ft, M1]), fill: null },  // gable end, wall colour (filled by caller)
+                { d: polyPath([bx.Ft, bx.Rt, M2, M1]), fill: shadeOf(base, -12) },
+            ];
+        }
+        // Front corner that puts a box's visual centre at (cx, cy).
+        const anchor = (cx, cy, a, b, h) => [cx - (a - b) * ISO_C / 2, cy + (h + (a + b) * ISO_S) / 2];
+
+        function drawSource(kind, cx, cy) {
+            if (kind === 'house') {
+                const wall = '#d2bf9f', roof = '#a4614c';
+                const [px, py] = anchor(cx, cy + 8, 46, 34, 26);
+                const bx = isoBox(px, py, 46, 34, 26, wall);
+                const r = gableRoof(bx, 22, roof);
+                r[1].fill = wall;
+                return [...bx.shapes, r[0], r[1], r[2],
+                    ...isoWindows(bx.F, ALONG_A, 46, 26, 3, 1, '#4b5d78', { wv: 0.5 }),
+                    ...isoWindows(bx.L, ALONG_B, 34, 26, 1, 1, '#6b4a3a', { wu: 0.32, wv: 0.75, lift: -4 })];
+            }
+            if (kind === 'shop') {
+                const [px, py] = anchor(cx, cy, 48, 30, 28);
+                const bx = isoBox(px, py, 48, 30, 28, SLATE);
+                const a1 = add(bx.F, [0, -20]), a2 = add(bx.R, [0, -20]);
+                const awn = [a1, a2, add(add(a2, ALONG_B, 9), [0, 5]), add(add(a1, ALONG_B, 9), [0, 5])];
+                return [...bx.shapes, ...isoWindows(bx.F, ALONG_A, 48, 18, 2, 1, '#cfe1f2', { wu: 0.7, wv: 0.7 }),
+                    { d: polyPath(awn), fill: '#c4664f' }];
+            }
+            if (kind === 'capitol') {
+                const [px, py] = anchor(cx, cy + 10, 54, 40, 20);
+                const bx = isoBox(px, py, 54, 40, 20, STONE);
+                const c = mid(bx.Ft, bx.Bt);
+                const drum = isoBox(c[0], c[1] + 9, 18, 18, 12, STONE);
+                const t = mid(drum.Ft, drum.Bt);
+                return [...bx.shapes, ...isoWindows(bx.F, ALONG_A, 54, 20, 7, 1, '#5d6e86', { wu: 0.3, wv: 0.7 }),
+                    ...drum.shapes,
+                    { d: `M${fx(t[0] - 15)} ${fx(t[1])} A15 15 0 0 1 ${fx(t[0] + 15)} ${fx(t[1])} Z`, fill: '#d9dee5' },
+                    { d: `M${fx(t[0])} ${fx(t[1] - 15)} L${fx(t[0])} ${fx(t[1] - 24)}`, stroke: '#d9dee5', sw: 1.5 }];
+            }
+            if (kind === 'tower') {  // water tower
+                const top = cy - 30, tankH = 22, rx = 20, ry = 9, base = '#8fb1c9', legY = cy + 34;
+                const legs = [[-14, 3], [14, 3], [-6, 8], [6, 8]].map(([dx, dy]) =>
+                    ({ d: `M${fx(cx + dx * 0.7)} ${fx(top + tankH + 4)} L${fx(cx + dx)} ${fx(legY + dy - 6)}`, stroke: '#6d8296', sw: 1.6 }));
+                return [...legs,
+                    { d: `M${fx(cx - rx)} ${fx(top)} L${fx(cx - rx)} ${fx(top + tankH)} A${rx} ${ry} 0 0 0 ${fx(cx + rx)} ${fx(top + tankH)} L${fx(cx + rx)} ${fx(top)} Z`, fill: shadeOf(base, -18) },
+                    { d: `M${fx(cx - rx)} ${fx(top)} A${rx} ${ry} 0 0 0 ${fx(cx + rx)} ${fx(top)} A${rx} ${ry} 0 0 0 ${fx(cx - rx)} ${fx(top)} Z`, fill: shadeOf(base, 25) },
+                    { d: `M${fx(cx - rx)} ${fx(top)} L${fx(cx)} ${fx(top - 14)} L${fx(cx + rx)} ${fx(top)} A${rx} ${ry} 0 0 1 ${fx(cx - rx)} ${fx(top)} Z`, fill: shadeOf(base, 10) }];
+            }
+            // bank: stone box, columns, low pediment
+            const [px, py] = anchor(cx, cy + 6, 50, 34, 22);
+            const bx = isoBox(px, py, 50, 34, 22, STONE);
+            const r = gableRoof(bx, 10, STONE);
+            r[1].fill = STONE;
+            return [...bx.shapes, ...isoWindows(bx.F, ALONG_A, 50, 22, 6, 1, '#5d6e86', { wu: 0.22, wv: 0.85 }), ...r];
+        }
+
+        function buildFlowArt(data, money) {
+            const W = 1170, top = 58, gapF = 14, gapD = 10;
+            const totalIn = data.sources.reduce((a, s) => a + s.amount, 0);
+            const totalOut = data.funds.reduce((a, f) => a + f.amount, 0);
+            const scale = 200 / Math.max(totalIn, totalOut);
+            const px = v => v * scale;
+            const ribbons = [], objects = [], texts = [];
+            const ribbon = (x0, a0, b0, x1, a1, b1, fill, op, tip, click) => {
+                const xm = (x0 + x1) / 2;
+                ribbons.push({ d: `M${fx(x0)} ${fx(a0)} C${fx(xm)} ${fx(a0)} ${fx(xm)} ${fx(a1)} ${fx(x1)} ${fx(a1)} L${fx(x1)} ${fx(b1)} C${fx(xm)} ${fx(b1)} ${fx(xm)} ${fx(b0)} ${fx(x0)} ${fx(b0)} Z`, fill, op, tip, click });
+            };
+
+            // Funds column (blocks)
+            const fundBlocks = [];
+            let y = top;
+            for (const f of data.funds) {
+                const h = Math.max(px(f.amount), 2.5), a = 46, b = 16;
+                const bandTop = y + 16 + (a + b) * ISO_S;
+                const bx = isoBox(610 + b * ISO_C, bandTop + h, a, b, h, f.color);
+                fundBlocks.push({ f, bx, h });
+                texts.push({ x: bx.L[0], y: y + 10, text: f.name, sub: money(f.amount), cls: 'ft-name' });
+                y = bandTop + h + gapF;
+            }
+            const fundsBottom = y;
+
+            // Districts column (department groups)
+            const towerMax = Math.max(...data.groups.flatMap(g => g.depts.map(d => d.amount)));
+            const tScale = 72 / towerMax;
+            const districts = [];
+            y = top;
+            for (const g of data.groups) {
+                const h = Math.max(px(g.amount), 4), slabB = 44, d0 = 13;
+                const depts = [...g.depts].sort((p, q) => p.amount - q.amount);
+                const towers = depts.map((d, i) => ({ d, u: 30 + i * 26, th: Math.max(d.amount * tScale, 5) }));
+                const lotA = 30 + Math.max(depts.length, 1) * 26 + 6;
+                const reach = Math.max(0, ...towers.map(t => t.th + 18 + (t.u + d0) * ISO_S + 3 - h));
+                const bandTop = y + reach + slabB * ISO_S;
+                const slab = isoBox(830 + slabB * ISO_C, bandTop + h, 6, slabB, h, '#5a6b84');
+                const lot = isoBox(slab.R[0], slab.R[1], lotA, slabB, 3, DARK);
+                districts.push({ g, slab, lot, towers, h, d0 });
+                const ly = slab.F[1] - h / 2 - 22;
+                texts.push({ x: slab.R[0] + 134, y: Math.max(ly, y + 12), text: g.name, cls: 'ft-name' },
+                           { x: slab.R[0] + 134, y: Math.max(ly, y + 12) + 15, text: money(g.amount), cls: 'ft-amt' });
+                y = Math.max(bandTop + h + gapD, Math.max(ly, y + 12) + 30);
+            }
+            const H = Math.max(fundsBottom, y) + 10;
+
+            // City Hall, centred on the picture
+            const hall = (() => {
+                const a = 120, b = 92, h = 228;
+                const inMid = (top + H) / 2 + 30;
+                const pyF = inMid + h / 2 + b * ISO_S;
+                return isoBox(420, pyF, a, b, h, STONE);
+            })();
+
+            // Sources column
+            const n = data.sources.length, step = (H - top - 40) / n;
+            const inBand = px(totalIn);
+            let inY = hall.Lt[1] + (hall.h - inBand) / 2;
+            data.sources.forEach((s, i) => {
+                const cx = 92, cy = top + 30 + step * i + step / 2 - 26;
+                const shapes = drawSource(s.kind, cx, cy);
+                const w = px(s.amount);
+                const tip = { title: s.name, lines: [`${money(s.amount)} into City Hall`, `· ${Math.round(s.amount / totalIn * 100)}% of the money coming in`, ...(s.note ? ['· ' + s.note] : [])] };
+                ribbons.push({ d: polyPath([[cx + 44, cy - w / 2], [cx + 48, cy - w / 2], [cx + 48, cy + w / 2], [cx + 44, cy + w / 2]]),
+                               fill: s.id === 'property' ? 'var(--text-primary)' : 'var(--text-tertiary)', op: 0.8, tip, click: s.click });
+                ribbon(cx + 48, cy - w / 2, cy + w / 2, hall.L[0], inY, inY + w,
+                       s.id === 'property' ? 'var(--text-primary)' : 'var(--text-tertiary)', s.id === 'property' ? 0.42 : 0.28, tip, s.click);
+                inY += w;
+                objects.push({ id: 's:' + s.id, shapes, tip: { ...tip, lines: [...tip.lines, s.id === 'property' ? '· Click to see your own tax' : '· Click to see revenue'] }, click: s.click });
+                texts.push({ x: cx, y: cy + 52, text: s.name, cls: 'ft-name', anchor: 'middle' },
+                           { x: cx, y: cy + 67, text: money(s.amount), cls: 'ft-amt', anchor: 'middle' });
+            });
+
+            // City Hall -> funds
+            let outY = hall.Rt[1] + (hall.h - px(totalOut)) / 2;
+            for (const { f, bx, h } of fundBlocks) {
+                const w = px(f.amount);
+                ribbon(hall.R[0], outY, outY + w, bx.L[0], bx.Lt[1], bx.Lt[1] + h, f.color, 0.42,
+                       { title: f.name, lines: [`${money(f.amount)} spent from this fund`, `· ${Math.round(f.amount / totalOut * 100)}% of spending`] }, f.click);
+                outY += w;
+            }
+            // Funds -> districts
+            const inPos = new Map(districts.map(d => [d.g.id, d.slab.Lt[1]]));
+            for (const { f, bx } of fundBlocks) {
+                let fy = bx.Rt[1];
+                for (const d of districts) {
+                    const v = f.byGroup[d.g.id] || 0;
+                    if (v <= 0) continue;
+                    const w = px(v), y1 = inPos.get(d.g.id);
+                    ribbon(bx.R[0], fy, fy + w, d.slab.L[0], y1, y1 + w, f.color, 0.34,
+                           { title: `${f.name} → ${d.g.name}`, lines: [money(v), `· ${Math.round(v / d.g.amount * 100)}% of ${d.g.name}`] }, d.g.click);
+                    inPos.set(d.g.id, y1 + w);
+                    fy += w;
+                }
+            }
+
+            // Objects drawn after ribbons, top to bottom so nearer things overlap farther ones.
+            const hallShapes = [...hall.shapes,
+                ...isoWindows(hall.L, ALONG_B, hall.b, hall.h, 4, 9, '#4f6079'),
+                ...isoWindows(hall.F, ALONG_A, hall.a, hall.h, 5, 9, '#46566d')];
+            const tc = mid(hall.Ft, hall.Bt);
+            const tower = isoBox(tc[0], tc[1] + 18, 36, 36, 96, STONE);
+            const apex = add(mid(tower.Ft, tower.Bt), [0, -44]);
+            const clock = add(mid(tower.F, tower.R), [0, -72]);
+            hallShapes.push(...tower.shapes,
+                { d: polyPath([tower.Lt, tower.Ft, apex]), fill: shadeOf('#6f8a7a', 0) },
+                { d: polyPath([tower.Ft, tower.Rt, apex]), fill: shadeOf('#6f8a7a', -30) },
+                { d: `M${fx(clock[0] - 7)} ${fx(clock[1])} a7 8 -30 1 0 14 0 a7 8 -30 1 0 -14 0`, fill: '#e8edf3' });
+            objects.push({ id: 'hall', shapes: hallShapes, click: data.hallClick,
+                tip: { title: 'City Hall', lines: [`${money(totalIn)} of revenue in`, `${money(totalOut)} of spending out`, '· Transfers between City funds left out', '· Click to see revenue'] } });
+            texts.push({ x: apex[0], y: apex[1] - 26, text: 'City Hall', cls: 'ft-title', anchor: 'middle' },
+                       { x: apex[0], y: apex[1] - 10, text: `Revenue ${money(totalIn)}`, cls: 'ft-amt', anchor: 'middle' });
+
+            for (const { f, bx } of fundBlocks) {
+                objects.push({ id: 'f:' + f.id, shapes: bx.shapes, click: f.click,
+                    tip: { title: f.name, lines: [money(f.amount), '· Click to see this fund in Drilldown'] } });
+            }
+            for (const d of districts) {
+                const shapes = [...d.lot.shapes];
+                const towerObjs = [];
+                for (const t of [...d.towers].reverse()) {
+                    const p = add(add(d.lot.F, ALONG_A, t.u), ALONG_B, -d.d0);
+                    const tb = isoBox(p[0], p[1] - 3, 17, 17, t.th, '#93a7c1');
+                    const rows = Math.max(1, Math.floor(t.th / 9));
+                    towerObjs.push({ id: 't:' + t.d.id, shapes: [...tb.shapes, ...isoWindows(tb.F, ALONG_A, 17, t.th, 2, rows, '#55667f', { wu: 0.45, wv: 0.4 })],
+                        click: t.d.click, tip: { title: t.d.name, lines: [money(t.d.amount), `· ${d.g.name}`, '· Click to open this department'] } });
+                }
+                objects.push({ id: 'd:' + d.g.id, shapes: [...shapes, ...d.slab.shapes], click: d.g.click,
+                    tip: { title: d.g.name, lines: [money(d.g.amount), ...d.g.depts.slice().sort((p, q) => q.amount - p.amount).slice(0, 4).map(x => `· ${x.name} ${money(x.amount)}`), '· Click to open'] } });
+                objects.push(...towerObjs);
+            }
+
+            texts.push(
+                { x: 92, y: 26, text: 'Where it comes from', cls: 'ft-head', anchor: 'middle' },
+                { x: fundBlocks[0].bx.L[0], y: 26, text: 'Funds', cls: 'ft-head' },
+                { x: 830, y: 26, text: 'Where it goes', cls: 'ft-head' });
+            return { W, H, ribbons, objects, texts, totalIn, totalOut };
+        }
+
+        createApp({
+            data() {
+                return {
+                    loading: true,
+                    error: null,
+                    cache: {},         // doc id -> dataset
+                    levyData: null,
+                    doc: DEFAULT_DOC,
+                    view: 'spending',
+                    year: DOCS[DEFAULT_DOC].main,
+                    fund: 'all',
+                    path: [],          // node keys below the root
+                    query: '',
+                    tip: null,
+                    tab: 'overview',
+                    homeValue: TAX.defaults.value,
+                    homestead: TAX.defaults.homestead,
+                    valueGrowth: TAX.defaults.growth,
+                    showAllTax: false,
+                    DOCS, TABS, TAX, DEFAULT_DOC,
+                };
+            },
+            computed: {
+                cfg() { return DOCS[this.doc]; },
+                ds() { return this.cache[this.doc]; },
+                hasLevy() { return !!this.cfg.levyUrl && !!this.levyData; },
+                viewYears() { return this.view === 'levy' ? LEVY_YEARS : this.cfg.years; },
+                depts() { return Object.fromEntries(this.ds.dimensions.departments.map(d => [d.id, d])); },
+                fundTypes() { return Object.fromEntries(this.ds.dimensions.fund_types.map(f => [f.id, f])); },
+                revTypes() { return Object.fromEntries(this.ds.dimensions.revenue_types.map(r => [r.id, r])); },
+                programs() { return Object.fromEntries(this.ds.dimensions.programs.map(p => [p.id, p])); },
+                fundOptions() { return FUND_ORDER.map(id => this.fundTypes[id]); },
+
+                // spending[dept][year][fund] and revenue[type][year][fund]
+                spendIndex() { return this.index(this.ds.tables.expense_by_fund_dept.rows, 'department'); },
+                revIndex() { return this.index(this.ds.tables.revenue_by_fund_type.rows, 'revenue_type'); },
+                childrenOf() {
+                    const map = {};
+                    for (const d of this.ds.dimensions.departments) {
+                        if (d.parent) (map[d.parent] = map[d.parent] || []).push(d.id);
+                    }
+                    return map;
+                },
+                // programIndex[program][year] = amount; programsOf[dept] = [program ids]
+                programIndex() {
+                    const map = {};
+                    for (const r of this.ds.tables.expense_by_program.rows) (map[r.program] = map[r.program] || {})[r.year] = r.amount;
+                    return map;
+                },
+                programYears() { return [...new Set(this.ds.tables.expense_by_program.rows.map(r => r.year))].sort(); },
+                programYear() { return this.programYears.includes(this.year) ? this.year : this.programYears[0]; },
+                programsOf() {
+                    const map = {};
+                    for (const r of this.ds.tables.expense_by_program.rows) {
+                        const a = (map[r.department] = map[r.department] || []);
+                        if (!a.includes(r.program)) a.push(r.program);
+                    }
+                    return map;
+                },
+                fteIndex() {
+                    const map = {};
+                    for (const r of this.ds.tables.fte_by_department.rows) {
+                        (map[r.department] = map[r.department] || {})[r.year] = r.fte;
+                    }
+                    return map;
+                },
+                fteYears() { return [...new Set(this.ds.tables.fte_by_department.rows.map(r => r.year))].sort(); },
+
+                // property tax
+                levyIndex() {
+                    const map = {};
+                    for (const r of this.ds.tables.property_tax_levy?.rows || []) {
+                        if (r.doc !== this.doc) continue;
+                        (map[r.component] = map[r.component] || {})[r.year] = r.amount;
+                    }
+                    return map;
+                },
+                levyAlloc() { return Object.fromEntries((this.levyData?.department_allocation || []).map(a => [a.department, a])); },
+                levyRatio() { return this.levyData?.meta.method.levy_share_of_net_cost || {}; },
+                levyComponents() { return this.ds.dimensions.levy_components || []; },
+                levyPlan() {
+                    if (!this.levyData || this.year !== 2027) return null;
+                    const n = this.current;
+                    if (n.kind === 'root') return { plan: this.levyData.totals.plan_2027_in_2026_book, rec: this.levyData.totals.levy_2027 };
+                    if (n.kind === 'levycomp') {
+                        const c = this.levyData.components.find(c => c.component === n.id);
+                        return c && { plan: c.plan_2027_in_2026_book, rec: c.levy_2027 };
+                    }
+                    return null;
+                },
+                levyDept() { return this.current.kind === 'levydept' ? this.levyAlloc[this.current.id] : null; },
+                gfRevenueMix() {
+                    const m = this.levyData?.gf_revenue_mix || {};
+                    return Object.entries(m).map(([id, v]) => ({ id, name: REV_NAMES[id] || id, y26: v['2026'] || 0, y27: v['2027'] || 0 }))
+                        .sort((a, b) => b.y27 - a.y27);
+                },
+                gfSpendMix() {
+                    const m = this.levyData?.gf_spending_by_type || {};
+                    return Object.entries(m).map(([id, v]) => ({ id, name: EXP_NAMES[id] || id, y26: v['2026'] || 0, y27: v['2027'] || 0 }))
+                        .sort((a, b) => b.y27 - a.y27);
+                },
+
+                headline() {
+                    const y = this.cfg.main;
+                    const rows = this.ds.tables.expense_by_fund_dept.rows;
+                    const hasLine = rows.some(r => r.department === 'interfund_transfers');
+                    const s = yy => this.sumRows(rows, yy) - (hasLine
+                        ? this.sumRows(rows.filter(r => r.department === 'interfund_transfers'), yy)
+                        : this.sumRows(this.ds.tables.transfers_out_by_fund.rows, yy));
+                    const gf = yy => this.sumRows(rows.filter(r => r.fund_type === 'general'), yy);
+                    const fte = yy => this.ds.tables.fte_by_department.rows.filter(r => r.year === yy).reduce((a, r) => a + r.fte, 0);
+                    const levy = yy => this.cfg.levy ? this.cfg.levy[yy]
+                        : Object.values(this.levyIndex).reduce((a, c) => a + (c[yy] || 0), 0);
+                    return { spend: s(y), spendPrior: s(y - 1), gf: gf(y), gfPrior: gf(y - 1), fte: fte(y), ftePrior: fte(y - 1),
+                             levy: levy(y), levyPrior: levy(y - 1) };
+                },
+                overview() {
+                    const y = this.cfg.main;
+                    const leaf = (id, yy) => Object.values(this.spendIndex[id]?.[yy] || {}).reduce((a, b) => a + b, 0);
+                    const total = (id, yy) => this.subtree(id).reduce((a, c) => a + leaf(c, yy), 0);
+                    // Top-level operating departments: capital, debt, transfers and self-insurance aren't departments to a reader.
+                    const depts = this.ds.dimensions.departments
+                        .filter(d => !d.parent && ['Office of Community Safety', 'Office of Public Service', 'Executive', 'Legislative'].includes(d.group))
+                        .map(d => d.id)
+                        .map(id => ({ id, name: this.deptName(id), now: total(id, y), prior: total(id, y - 1) }));
+                    const by = f => depts.reduce((a, d) => (f(d) > f(a) ? d : a));
+                    const revRows = this.ds.tables.revenue_by_fund_type.rows
+                        .filter(r => (this.revTypes[r.revenue_type]?.category || 'revenue') === 'revenue');
+                    const changes = this.changeRows.filter(r => r.amount_net);
+                    const alloc = this.levyData?.department_allocation || [];
+                    return {
+                        largest: by(d => d.now),
+                        grower: by(d => d.now - d.prior),
+                        cutter: by(d => d.prior - d.now),
+                        revenue: this.sumRows(revRows, y), revenuePrior: this.sumRows(revRows, y - 1),
+                        changeCount: changes.length,
+                        changeNet: changes.reduce((a, r) => a + r.amount_net, 0),
+                        gfLevy: this.levyData?.components.find(c => c.component === 'general_fund'),
+                        levyDriver: alloc.length ? alloc.reduce((a, d) => (d.levy_change > a.levy_change ? d : a)) : null,
+                    };
+                },
+
+                // Amounts for the Overview money-flow picture.
+                flowData() {
+                    const y = this.cfg.main;
+                    const byType = {};
+                    for (const r of this.ds.tables.revenue_by_fund_type.rows) {
+                        if (r.year === y) byType[r.revenue_type] = (byType[r.revenue_type] || 0) + r.amount;
+                    }
+                    const t = k => byType[k] || 0;
+                    // Sales and downtown taxes are itemized only in the 2027 book, which also covers 2026.
+                    const detail = (this.cache[DEFAULT_DOC] || this.ds).tables.tax_and_aid_detail?.rows || [];
+                    const localTax = detail.filter(r => r.source === 'local_option_sales_tax' && r.year === y).reduce((a, r) => a + r.amount, 0);
+                    const toRevenue = () => this.openDrill('revenue');
+                    const sources = [
+                        { id: 'property', kind: 'house', name: 'Property tax', amount: t('taxes') - localTax, click: () => this.setTab('taxes'),
+                          note: `Taxes other than sales taxes; the full levy, with the Park Board's share, is ${this.money(this.headline.levy)}` },
+                        { id: 'sales', kind: 'shop', name: 'Sales & downtown taxes', amount: localTax, click: toRevenue, note: 'Sales, entertainment, food, liquor and lodging taxes' },
+                        { id: 'aid', kind: 'capitol', name: 'State & federal aid', amount: t('intergovernmental'), click: toRevenue, note: 'Includes Local Government Aid' },
+                        { id: 'fees', kind: 'tower', name: 'Fees & charges', click: toRevenue, note: 'Water, sewer and trash bills, permits, rents, fines, assessments, interest',
+                          amount: ['charges_for_services', 'licenses_permits', 'fines_forfeits', 'special_assessments', 'rents', 'miscellaneous', 'non_operating', 'other_revenues'].reduce((a, k) => a + t(k), 0) },
+                        { id: 'borrow', kind: 'bank', name: 'Borrowing & reserves', amount: t('bond_activity') + t('use_of_fund_balance'), click: toRevenue, note: 'Bond proceeds and use of fund balance' },
+                    ].filter(x => x.amount > 0);
+
+                    const top = id => { let d = this.depts[id]; while (d?.parent) d = this.depts[d.parent]; return d; };
+                    const cells = {}, deptTotals = {};
+                    for (const r of this.ds.tables.expense_by_fund_dept.rows) {
+                        if (r.year !== y || r.department === 'interfund_transfers') continue;
+                        const d = top(r.department);
+                        if (!d) continue;
+                        const f = FUND_ORDER.includes(r.fund_type) ? r.fund_type : 'other';
+                        const k = f + '|' + d.group;
+                        cells[k] = (cells[k] || 0) + r.amount;
+                        deptTotals[d.id] = (deptTotals[d.id] || 0) + r.amount;
+                    }
+                    // The 2026 book has no transfers line: take transfers out of Non-departmental.
+                    if (!this.ds.tables.expense_by_fund_dept.rows.some(r => r.department === 'interfund_transfers')) {
+                        for (const r of this.ds.tables.transfers_out_by_fund.rows) {
+                            if (r.year !== y) continue;
+                            const f = FUND_ORDER.includes(r.fund_type) ? r.fund_type : 'other', k = f + '|Non-departmental';
+                            cells[k] = Math.max(0, (cells[k] || 0) - r.amount);
+                        }
+                    }
+                    const groups = GROUP_ORDER.map(g => {
+                        const depts = this.ds.dimensions.departments
+                            .filter(d => !d.parent && d.group === g && deptTotals[d.id] > 0 && d.id !== 'interfund_transfers')
+                            .map(d => ({ id: d.id, name: d.name, amount: deptTotals[d.id], click: () => this.openDept(d.id) }))
+                            .sort((p, q) => q.amount - p.amount).slice(0, 4);
+                        const amount = Object.entries(cells).filter(([k]) => k.endsWith('|' + g)).reduce((a, [, v]) => a + v, 0);
+                        return { id: g, name: FLOW_GROUP_NAMES[g] || g, amount, depts, click: () => this.openDrill('spending', 'all', ['g:' + g]) };
+                    }).filter(g => g.amount > 0);
+                    const funds = [...FUND_ORDER, 'other'].map(f => ({
+                        id: f, name: this.fundName(f), color: this.fundColor(f),
+                        amount: groups.reduce((a, g) => a + (cells[f + '|' + g.id] || 0), 0),
+                        byGroup: Object.fromEntries(groups.map(g => [g.id, cells[f + '|' + g.id] || 0])),
+                        click: () => this.openDrill('spending', f === 'other' ? 'all' : f),
+                    })).filter(f => f.amount > 0);
+                    return { sources, funds, groups, hallClick: toRevenue };
+                },
+                flowArt() {
+                    try { return buildFlowArt(this.flowData, v => this.money(v)); }
+                    catch (e) { console.warn('flow picture', e); return null; }
+                },
+
+                // ---- Your taxes ----
+                taxRate() {
+                    const t = this.levyData?.totals;
+                    if (!t) return null;
+                    const r26 = TAX.medianTax2026 / taxCapacity(TAX.medianValue, true);
+                    return { 2026: r26, 2027: r26 * (t.levy_2027 / t.levy_2026) / (TAX.ntc[2027] / TAX.ntc[2026]) };
+                },
+                myTax() {
+                    const v26 = Math.max(0, Number(this.homeValue) || 0);
+                    const v27 = v26 * (1 + (Number(this.valueGrowth) || 0) / 100);
+                    const h = this.homestead;
+                    const cap26 = taxCapacity(v26, h), cap27 = taxCapacity(v27, h);
+                    return { v26, v27, cap26, cap27,
+                             ex26: h ? homesteadExclusion(v26) : 0, ex27: h ? homesteadExclusion(v27) : 0,
+                             t26: cap26 * this.taxRate[2026], t27: cap27 * this.taxRate[2027] };
+                },
+                // The median home's value change that makes this method match the City's +$409 estimate.
+                impliedMedianGrowth() {
+                    const target = TAX.medianTax2026 + TAX.medianIncrease2027;
+                    let lo = -0.2, hi = 0.3;
+                    for (let i = 0; i < 50; i++) {
+                        const mid = (lo + hi) / 2;
+                        if (taxCapacity(TAX.medianValue * (1 + mid), true) * this.taxRate[2027] < target) lo = mid; else hi = mid;
+                    }
+                    return lo;
+                },
+                taxTable() {
+                    const d = this.levyData, t = d.totals, my = this.myTax;
+                    const row = (id, name, sub, a26, a27) => {
+                        const s26 = a26 / t.levy_2026, s27 = a27 / t.levy_2027;
+                        return { id, name, sub, s26, s27, d26: s26 * my.t26, d27: s27 * my.t27 };
+                    };
+                    const rows = [
+                        ...d.department_allocation
+                            .filter(a => a.levy_share_2026 || a.levy_share_2027)
+                            .map(a => row(a.department, DEPT_TAX_NAMES[a.department] || a.name, 'General Fund · estimate',
+                                          a.levy_share_2026, a.levy_share_2027)),
+                        ...d.components.filter(c => c.component !== 'general_fund')
+                            .map(c => row(c.component, ...(TAX_LINES[c.component] || [c.name, 'Separate levy']), c.levy_2026, c.levy_2027)),
+                    ].sort((a, b) => b.d27 - a.d27);
+                    if (this.showAllTax || rows.length <= TAX_TOP_ROWS + 1) return { rows };
+                    const rest = rows.slice(TAX_TOP_ROWS);
+                    const sum = k => rest.reduce((a, r) => a + r[k], 0);
+                    return { rows: [...rows.slice(0, TAX_TOP_ROWS), {
+                        id: 'other', other: true, name: `${rest.length} more lines`,
+                        sub: rest.slice(0, 3).map(r => r.name).join(', ') + '…',
+                        s26: sum('s26'), s27: sum('s27'), d26: sum('d26'), d27: sum('d27'),
+                    }] };
+                },
+
+                transfersMain() { return this.sumRows(this.ds.tables.transfers_out_by_fund.rows, this.cfg.main); },
+                scheduleTotal() { return this.sumRows(this.ds.tables.expense_by_fund_dept.rows, this.cfg.main); },
+                checks() { return this.ds.checks.length; },
+
+                root() {
+                    const label = { spending: 'All City spending', revenue: 'All City revenue', levy: 'Property tax levy' }[this.view];
+                    return { key: 'root', label, kind: 'root' };
+                },
+                trail() {
+                    const out = [this.root];
+                    for (const key of this.path) {
+                        const node = this.nodeFor(key);
+                        if (!node) break;
+                        out.push(node);
+                    }
+                    return out;
+                },
+                current() { return this.trail[this.trail.length - 1]; },
+                currentDeptId() { return ['dept', 'levydept'].includes(this.current.kind) ? this.current.id : null; },
+                rowsAreProgramsOnly() {
+                    const kids = this.childrenNodes(this.current);
+                    return kids.length > 0 && kids.every(k => k.kind === 'program');
+                },
+                // the year the list shows: programs exist only for some years
+                shownYear() { return this.rowsAreProgramsOnly ? this.programYear : this.year; },
+                rowPriorYear() {
+                    const y = this.shownYear - 1;
+                    if (this.rowsAreProgramsOnly) return this.programYears.includes(y) ? y : null;
+                    return this.viewYears.includes(y) ? y : null;
+                },
+
+                rows() {
+                    const kids = this.childrenNodes(this.current);
+                    const rows = kids.map(node => ({
+                        node,
+                        amount: this.amountOf(node, this.shownYear),
+                        prior: this.rowPriorYear ? this.amountOf(node, this.rowPriorYear) : null,
+                    })).filter(r => Math.abs(r.amount) > 0 || Math.abs(r.prior || 0) > 0);
+                    rows.sort((a, b) => b.amount - a.amount);
+                    return rows;
+                },
+                maxRow() { return Math.max(1, ...this.rows.map(r => Math.max(r.amount, r.prior || 0))); },
+                childKindLabel() {
+                    const k = this.rows[0]?.node.kind;
+                    return { group: 'Group', dept: 'Department', program: this.doc === '2027_recommended' ? 'Division' : 'Program',
+                             revcat: 'Category', revtype: 'Type', fund: 'Fund', levycomp: 'Levy', levydept: 'Department (estimate)' }[k] || '';
+                },
+                levelNote() {
+                    const yb = `${this.year} ${this.basisOf(this.year)}`;
+                    if (this.view === 'levy') {
+                        if (this.current.kind === 'root') return `${yb}. The levy funds the City's General Fund, debt and capital, closed pensions, and several independent boards. Click General Fund for an estimate by department.`;
+                        if (this.current.kind === 'levycomp' && this.current.id === 'general_fund') {
+                            return this.year === 2026 || this.year === 2027
+                                ? `Estimated share of the General Fund levy by department, ${yb}: each department's General Fund spending minus its own fees and charges, times the share of net cost the levy pays (${this.pct(this.levyRatio[this.year])}).`
+                                : 'The department estimate exists for 2026 and 2027 only.';
+                        }
+                        return this.current.sub || '';
+                    }
+                    if (this.current.kind === 'root') {
+                        return this.view === 'spending'
+                            ? `${yb}, ${this.fund === 'all' ? 'all funds' : this.fundName(this.fund)}, including transfers between City funds. Click a group to see its departments.`
+                            : `${yb}, ${this.fund === 'all' ? 'all funds' : this.fundName(this.fund)}. Click a category to see its revenue types.`;
+                    }
+                    if (this.rowsAreProgramsOnly) {
+                        return this.doc === '2027_recommended'
+                            ? `Divisions, from the department's own pages. The book gives division figures for ${this.programYears.join(' and ')} only, across all funds.`
+                            : 'Programs, from the department\'s own pages. The budget book gives program figures only for 2026, across all funds.';
+                    }
+                    return this.current.sub || '';
+                },
+                emptyMessage() {
+                    if (this.current.kind === 'program') return 'The budget book gives no further breakdown.';
+                    if (this.current.kind === 'levydept') return 'This is an estimated share; see the detail panel for how it is built.';
+                    if (this.view === 'levy') return 'No further breakdown in the budget book.';
+                    if (this.fund !== 'all') return `Nothing in the ${this.fundName(this.fund)} fund here for ${this.year}.`;
+                    return 'No further breakdown in the budget book.';
+                },
+                detailSubtitle() {
+                    const n = this.current;
+                    if (n.kind === 'dept') {
+                        const d = this.depts[n.id];
+                        const parent = d.parent ? this.depts[d.parent].name + ' · ' : '';
+                        return parent + d.group;
+                    }
+                    if (n.kind === 'program') return `${this.doc === '2027_recommended' ? 'Division' : 'Program'} of ${this.deptName(n.dept)}`;
+                    if (n.kind === 'group') return 'Departmental group';
+                    if (n.kind === 'levycomp') return 'Property tax levy component';
+                    if (n.kind === 'levydept') return 'Estimated share of the General Fund levy';
+                    if (this.view === 'levy') return 'City of Minneapolis, all levies';
+                    return this.view === 'spending' ? 'City of Minneapolis, all departments' : 'City of Minneapolis, all funds';
+                },
+
+                trend() {
+                    const n = this.current;
+                    if (n.kind === 'fund' && this.view === 'spending') return [];
+                    const years = n.kind === 'program' ? this.programYears : n.kind === 'levydept' ? [2026, 2027] : this.viewYears;
+                    if (years.length < 2) return [];
+                    const pts = years.map(y => ({ year: y, basis: this.basisOf(y), amount: this.amountOf(n, y) }));
+                    return pts.some(p => p.amount) ? pts : [];
+                },
+                trendMax() { return Math.max(1, ...this.trend.map(t => t.amount)); },
+                trendCaption() {
+                    const by = {};
+                    for (const t of this.trend) (by[t.basis] = by[t.basis] || []).push(t.year);
+                    const span = ys => ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : `${ys[0]}`;
+                    const parts = [];
+                    if (by.actual) parts.push(`muted columns are actuals (${span(by.actual)})`);
+                    if (by.adopted) parts.push(`bright columns are adopted budgets (${span(by.adopted)})`);
+                    if (by.recommended) parts.push(`${span(by.recommended)} is the Mayor's recommendation`);
+                    if (by.plan) parts.push(`hatched columns are the plan (${span(by.plan)})`);
+                    const s = parts.join('; ');
+                    return s.charAt(0).toUpperCase() + s.slice(1) + '.';
+                },
+
+                fundMix() {
+                    const n = this.current;
+                    if (n.kind === 'program' || this.view === 'levy') return [];
+                    const byFund = {};
+                    for (const f of [...FUND_ORDER, 'joint_venture', 'unallocated']) {
+                        const v = this.amountOf(n, this.year, f);
+                        if (v) {
+                            const id = FUND_ORDER.includes(f) ? f : 'other';
+                            byFund[id] = (byFund[id] || 0) + v;
+                        }
+                    }
+                    const total = Object.values(byFund).reduce((a, b) => a + b, 0);
+                    if (!total) return [];
+                    return [...FUND_ORDER, 'other'].filter(id => byFund[id])
+                        .map(id => ({ id, name: id === 'other' ? 'Other' : this.fundTypes[id].name, amount: byFund[id], share: byFund[id] / total }));
+                },
+
+                staff() {
+                    if (this.view !== 'spending') return null;
+                    const ys = this.fteYears;
+                    const sy = ys.includes(this.year) ? this.year : ys.filter(y => y <= this.year).pop() ?? ys[ys.length - 1];
+                    const out = (get) => {
+                        const now = get(sy);
+                        if (!now) return null;
+                        return { year: sy, now, prior: ys.includes(sy - 1) ? get(sy - 1) : null, first: get(ys[0]), firstYear: ys[0] };
+                    };
+                    if (this.current.kind === 'program') {
+                        const rows = this.ds.tables.fte_by_program?.rows.filter(r => r.program === this.current.id) || [];
+                        if (!rows.length) return null;
+                        return out(y => rows.find(r => r.year === y)?.fte || 0);
+                    }
+                    const ids = this.current.kind === 'dept' ? this.subtree(this.current.id)
+                        : this.current.kind === 'group' ? this.ds.dimensions.departments.filter(d => d.group === this.current.id).map(d => d.id)
+                        : this.current.kind === 'root' ? Object.keys(this.fteIndex) : [];
+                    return out(y => ids.reduce((a, id) => a + (this.fteIndex[id]?.[y] || 0), 0));
+                },
+
+                programCompare() {
+                    if (!this.rowsAreProgramsOnly || this.current.kind !== 'dept') return '';
+                    const y = this.programYear;
+                    const progs = this.rows.reduce((a, r) => a + r.amount, 0);
+                    const sched = this.amountOf(this.current, y, 'all');
+                    if (!sched || Math.abs(progs - sched) / sched < 0.005) return '';
+                    const what = this.doc === '2027_recommended' ? 'divisions' : 'programs';
+                    return `The ${what} add up to ${this.money(progs)}, the total on ${this.current.label}'s own pages. Schedule 3, which the rest of this explorer uses, shows ${this.money(sched)} for ${y}. The two group some debt service, capital, grant or merged-department spending differently.`;
+                },
+
+                // budget-change items in one shape for both books
+                changeRows() {
+                    const rows = this.ds.tables.budget_changes.rows;
+                    if (this.doc !== '2027_recommended') {
+                        return rows.map(r => ({
+                            ...r, category: CHANGE_CATS[r.category] || r.category,
+                            dur: r.amount_ongoing && r.amount_one_time ? 'ongoing + one-time' : r.amount_ongoing ? 'ongoing' : r.amount_one_time ? 'one-time' : '',
+                        }));
+                    }
+                    return rows.map(r => {
+                        const net = r.amount_2027 || 0;
+                        let ongoing = 0, oneTime = 0;
+                        if (r.duration === 'ongoing') ongoing = net;
+                        else if (r.duration === 'one-time') oneTime = net;
+                        else { ongoing = r.amount_2028 ?? net; oneTime = net - ongoing; }  // mixed: 2028 carries the ongoing part
+                        const transfer = r.transfer_from ? `Moves budget from ${this.deptName(r.transfer_from)} to ${this.deptName(r.transfer_to)}.` : '';
+                        return { ...r, category: CHANGE_CATS[r.category] || r.category, amount_net: net, amount_ongoing: ongoing,
+                                 amount_one_time: oneTime, dur: r.duration, description: [transfer, r.description].filter(Boolean).join(' ') };
+                    });
+                },
+                changes() {
+                    const empty = { items: [], groups: [], net: 0, ongoing: 0, oneTime: 0, deptCount: null };
+                    if (this.view === 'revenue' || !this.currentDeptId) return empty;
+                    const ids = new Set(this.view === 'levy' ? [this.current.id] : this.subtree(this.current.id));
+                    for (const id of [...ids]) for (const x of CHANGE_EXTRA[id] || []) ids.add(x);
+                    // A department section can sit at a parent (e.g. Convention Center and Downtown Assets).
+                    const d = this.depts[this.current.id];
+                    if (d?.parent && !this.changeRows.some(r => ids.has(r.department))) ids.add(d.parent);
+                    let items = this.changeRows.filter(r => ids.has(r.department));
+                    if (this.view === 'levy') items = items.filter(r => r.fund_type === 'general');
+                    const order = ['General Fund', 'Reduced funding', 'Additional funding', 'Dedicated funding', 'Special revenue funds',
+                        'Internal service funds', 'Transfers', 'Transfers between departments'];
+                    const cats = [...new Set(items.map(i => i.category))]
+                        .sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
+                    return {
+                        items,
+                        groups: cats.map(c => ({ category: c, items: items.filter(i => i.category === c) })),
+                        net: items.reduce((a, i) => a + i.amount_net, 0),
+                        ongoing: items.reduce((a, i) => a + i.amount_ongoing, 0),
+                        oneTime: items.reduce((a, i) => a + i.amount_one_time, 0),
+                        deptCount: items.length,
+                    };
+                },
+
+                searchIndex() {
+                    const out = [];
+                    for (const d of this.ds.dimensions.departments) {
+                        if (this.subtree(d.id).some(id => this.spendIndex[id])) {
+                            out.push({ key: 'd:' + d.id, label: d.name, kind: d.group, text: [d.name, ...d.aliases].join(' ').toLowerCase() });
+                        }
+                    }
+                    for (const id of Object.keys(this.programIndex)) {
+                        const p = this.programs[id];
+                        if (!p || !this.depts[p.department]) continue;
+                        out.push({ key: 'p:' + p.id, label: p.name, kind: (this.doc === '2027_recommended' ? 'Division · ' : 'Program · ') + this.deptName(p.department),
+                                   text: (p.name + ' ' + (p.aliases || []).join(' ')).toLowerCase() });
+                    }
+                    return out;
+                },
+                searchResults() {
+                    const q = this.query.trim().toLowerCase();
+                    if (q.length < 2) return [];
+                    return this.searchIndex.filter(s => s.text.includes(q)).slice(0, 12);
+                },
+            },
+            watch: {
+                doc() { this.syncUrl(); },
+                view() { this.syncUrl(); },
+                year() { this.syncUrl(); },
+                fund() { this.syncUrl(); },
+                path() { this.syncUrl(); },
+                tab() { this.syncUrl(); },
+                // Typing in the calculator replaces the history entry instead of adding one per keystroke.
+                homeValue() { this.syncUrl(true); },
+                homestead() { this.syncUrl(true); },
+                valueGrowth() { this.syncUrl(true); },
+            },
+            async mounted() {
+                try {
+                    await this.readUrl();
+                } catch (e) {
+                    this.error = e.message;
+                } finally {
+                    this.loading = false;
+                }
+                window.addEventListener('popstate', () => this.readUrl());
+            },
+            methods: {
+                async load(doc) {
+                    const c = DOCS[doc];
+                    if (!this.cache[doc]) {
+                        const r = await fetch(c.url);
+                        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                        this.cache = { ...this.cache, [doc]: await r.json() };
+                    }
+                    if (!this.levyData) {  // Your taxes needs it whichever budget is shown
+                        const r = await fetch(LEVY_URL);
+                        if (r.ok) this.levyData = await r.json();
+                    }
+                },
+                index(rows, key) {
+                    const out = {};
+                    for (const r of rows) {
+                        const a = (out[r[key]] = out[r[key]] || {});
+                        const b = (a[r.year] = a[r.year] || {});
+                        b[r.fund_type] = (b[r.fund_type] || 0) + r.amount;
+                    }
+                    return out;
+                },
+                sumRows(rows, year) { return rows.filter(r => r.year === year).reduce((a, r) => a + r.amount, 0); },
+                subtree(id) {
+                    const out = [id];
+                    for (const c of this.childrenOf[id] || []) out.push(...this.subtree(c));
+                    return out;
+                },
+                pick(byYear, year, fund) {
+                    const f = byYear?.[year];
+                    if (!f) return 0;
+                    if (fund === 'all') return Object.values(f).reduce((a, b) => a + b, 0);
+                    return f[fund] || 0;
+                },
+
+                // ---- tree ----
+                nodeFor(key) {
+                    const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+                    if (kind === 'g') return { key, kind: 'group', id, label: id, sub: GROUP_NOTES[id], hasChildren: true };
+                    if (kind === 'd') {
+                        const d = this.depts[id];
+                        if (!d) return null;
+                        const node = { key, kind: 'dept', id, label: d.name.replace(/^Public Works - /, '').replace(/^Capital: /, '') };
+                        if (d.parent) node.label = d.name.replace(/^Public Works - /, '');
+                        node.hasChildren = this.childrenNodes(node).length > 0;
+                        return node;
+                    }
+                    if (kind === 'p') {
+                        const p = this.programs[id];
+                        if (!p || !this.programIndex[id]) return null;
+                        return { key, kind: 'program', id, dept: p.department, label: p.name, hasChildren: false };
+                    }
+                    if (kind === 'c') {
+                        const c = REVENUE_CATEGORIES.find(c => c.id === id);
+                        return c && { key, kind: 'revcat', id, label: c.label, sub: c.sub, hasChildren: true };
+                    }
+                    if (kind === 'r') {
+                        const r = this.revTypes[id];
+                        return r && { key, kind: 'revtype', id, label: r.name === 'Revenues' ? 'Other revenue' : r.name, hasChildren: true };
+                    }
+                    if (kind === 'f') {
+                        const [fid, parent] = id.split('|');
+                        return { key, kind: 'fund', id: fid, parent, label: this.fundName(fid), hasChildren: false };
+                    }
+                    if (kind === 'l') {
+                        const c = this.levyComponents.find(c => c.id === id);
+                        return c && { key, kind: 'levycomp', id, label: c.name, sub: LEVY_NOTES[id], hasChildren: id === 'general_fund' && !!this.levyData };
+                    }
+                    if (kind === 'a') {
+                        const a = this.levyAlloc[id];
+                        return a && { key, kind: 'levydept', id, label: a.name, hasChildren: false, opens: true };
+                    }
+                    return null;
+                },
+                childrenNodes(node) {
+                    if (this.view === 'levy') {
+                        if (node.kind === 'root') return this.levyComponents.map(c => this.nodeFor('l:' + c.id));
+                        if (node.kind === 'levycomp' && node.id === 'general_fund' && [2026, 2027].includes(this.year)) {
+                            return Object.keys(this.levyAlloc).map(id => this.nodeFor('a:' + id));
+                        }
+                        return [];
+                    }
+                    if (this.view === 'spending') {
+                        if (node.kind === 'root') return GROUP_ORDER.map(g => this.nodeFor('g:' + g));
+                        if (node.kind === 'group') {
+                            return this.ds.dimensions.departments
+                                .filter(d => d.group === node.id && !d.parent && this.subtree(d.id).some(id => this.spendIndex[id]))
+                                .map(d => this.nodeFor('d:' + d.id));
+                        }
+                        if (node.kind === 'dept') {
+                            const kids = (this.childrenOf[node.id] || []).filter(id => this.subtree(id).some(x => this.spendIndex[x]));
+                            if (kids.length) return kids.map(id => this.nodeFor('d:' + id));
+                            const progs = this.programsOf[node.id] || [];
+                            if (progs.length > 1 || (progs.length === 1 && !progs[0].endsWith('.all'))) {
+                                return progs.map(p => this.nodeFor('p:' + p)).filter(Boolean);
+                            }
+                        }
+                        return [];
+                    }
+                    if (node.kind === 'root') return REVENUE_CATEGORIES.map(c => this.nodeFor('c:' + c.id));
+                    if (node.kind === 'revcat') {
+                        return this.ds.dimensions.revenue_types.filter(r => r.category === node.id).map(r => this.nodeFor('r:' + r.id));
+                    }
+                    if (node.kind === 'revtype') {
+                        if (this.fund !== 'all') return [];
+                        return [...FUND_ORDER, 'joint_venture', 'unallocated'].map(f => this.nodeFor(`f:${f}|${node.id}`));
+                    }
+                    return [];
+                },
+                amountOf(node, year, fund = this.fund) {
+                    if (!node) return 0;
+                    if (this.view === 'levy') {
+                        if (node.kind === 'root') return Object.values(this.levyIndex).reduce((a, c) => a + (c[year] || 0), 0);
+                        if (node.kind === 'levycomp') return this.levyIndex[node.id]?.[year] || 0;
+                        if (node.kind === 'levydept') return this.levyAlloc[node.id]?.['levy_share_' + year] || 0;
+                        return 0;
+                    }
+                    if (this.view === 'spending') {
+                        if (node.kind === 'root') return Object.values(this.spendIndex).reduce((a, d) => a + this.pick(d, year, fund), 0);
+                        if (node.kind === 'group') {
+                            return this.ds.dimensions.departments.filter(d => d.group === node.id)
+                                .reduce((a, d) => a + this.pick(this.spendIndex[d.id], year, fund), 0);
+                        }
+                        if (node.kind === 'dept') return this.subtree(node.id).reduce((a, id) => a + this.pick(this.spendIndex[id], year, fund), 0);
+                        if (node.kind === 'program') return this.programIndex[node.id]?.[year] || 0;
+                        return 0;
+                    }
+                    if (node.kind === 'root') return Object.values(this.revIndex).reduce((a, r) => a + this.pick(r, year, fund), 0);
+                    if (node.kind === 'revcat') {
+                        return this.ds.dimensions.revenue_types.filter(r => r.category === node.id)
+                            .reduce((a, r) => a + this.pick(this.revIndex[r.id], year, fund), 0);
+                    }
+                    if (node.kind === 'revtype') return this.pick(this.revIndex[node.id], year, fund);
+                    if (node.kind === 'fund') return this.revIndex[node.parent]?.[year]?.[node.id] || 0;
+                    return 0;
+                },
+
+                // ---- navigation ----
+                open(node) { this.path = [...this.path, node.key]; this.tip = null; },
+                goTo(i) { this.path = this.path.slice(0, i); },
+                setView(v) {
+                    if (v === this.view) return;
+                    this.view = v;
+                    this.path = [];
+                    if (!this.viewYears.includes(this.year)) this.year = this.cfg.main;
+                },
+                async setDoc(d) {
+                    if (d === this.doc) return;
+                    try {
+                        await this.load(d);
+                    } catch (e) { this.error = e.message; return; }
+                    const path = this.path;
+                    this.doc = d;
+                    if (this.view === 'levy' && !this.hasLevy) this.view = 'spending';
+                    if (!this.viewYears.includes(this.year)) this.year = this.cfg.main;
+                    this.path = path.filter(k => this.nodeFor(k));  // keep the department open if it exists in both books
+                },
+                jump(r) {
+                    this.view = 'spending';
+                    const keys = [];
+                    let deptId = r.key.startsWith('p:') ? this.programs[r.key.slice(2)].department : r.key.slice(2);
+                    const chain = [];
+                    while (deptId) { chain.unshift(deptId); deptId = this.depts[deptId].parent; }
+                    keys.push('g:' + this.depts[chain[0]].group, ...chain.map(id => 'd:' + id));
+                    if (r.key.startsWith('p:')) {
+                        const parent = this.nodeFor(keys[keys.length - 1]);
+                        if (this.childrenNodes(parent).some(n => n.key === r.key)) {
+                            keys.push(r.key);
+                            if (!this.programYears.includes(this.year)) this.year = this.programYears[0];
+                            this.fund = 'all';
+                        }
+                    }
+                    if (!this.cfg.years.includes(this.year)) this.year = this.cfg.main;
+                    this.path = keys;
+                    this.query = '';
+                },
+                jumpToSpending(deptId) { this.jump({ key: 'd:' + deptId }); },
+                tipAt(e, t) { if (t) this.tip = { ...this.place(e), title: t.title, lines: t.lines }; },
+                setTab(t) {
+                    if (t === this.tab) return;
+                    this.tab = t;
+                    this.tip = null;
+                    window.scrollTo(0, 0);
+                },
+                // From an Overview tile into Drilldown.
+                openDrill(view, fund = 'all', path = []) {
+                    if (view === 'levy' && !this.hasLevy) return;
+                    this.view = view;
+                    if (!this.viewYears.includes(this.year)) this.year = this.cfg.main;
+                    this.fund = fund;
+                    this.path = path.filter(k => this.nodeFor(k));
+                    this.setTab('drilldown');
+                },
+                openDept(id) {
+                    this.fund = 'all';
+                    this.year = this.cfg.main;
+                    this.jumpToSpending(id);
+                    this.setTab('drilldown');
+                },
+                syncUrl(replace = false) {
+                    const p = new URLSearchParams();
+                    if (this.tab !== 'overview') p.set('tab', this.tab);
+                    if (this.doc !== DEFAULT_DOC) p.set('budget', this.doc);
+                    if (this.homeValue !== TAX.defaults.value) p.set('value', this.homeValue);
+                    if (this.homestead !== TAX.defaults.homestead) p.set('homestead', '0');
+                    if (this.valueGrowth !== TAX.defaults.growth) p.set('growth', this.valueGrowth);
+                    if (this.view !== 'spending') p.set('view', this.view);
+                    if (this.year !== this.cfg.main) p.set('year', this.year);
+                    if (this.fund !== 'all') p.set('fund', this.fund);
+                    if (this.path.length) p.set('path', this.path.join('/'));
+                    const qs = p.toString();
+                    const url = window.location.pathname + (qs ? '?' + qs : '');
+                    if (url === window.location.pathname + window.location.search) return;
+                    // Normalizing a URL we just read must not add a history entry.
+                    if (this.readingUrl || replace) history.replaceState(null, '', url);
+                    else history.pushState(null, '', url);
+                },
+                async readUrl() {
+                    const p = new URLSearchParams(window.location.search);
+                    const doc = DOCS[p.get('budget')] ? p.get('budget') : DEFAULT_DOC;
+                    await this.load(doc);
+                    if (doc !== DEFAULT_DOC) await this.load(DEFAULT_DOC).catch(() => {});
+                    this.readingUrl = true;
+                    setTimeout(() => { this.readingUrl = false; });  // after the watchers have run
+                    this.doc = doc;
+                    const v = p.get('view');
+                    this.view = v === 'revenue' ? 'revenue' : v === 'levy' && this.hasLevy ? 'levy' : 'spending';
+                    const y = Number(p.get('year'));
+                    this.year = this.viewYears.includes(y) ? y : this.cfg.main;
+                    const f = p.get('fund');
+                    this.fund = FUND_ORDER.includes(f) ? f : 'all';
+                    this.path = (p.get('path') || '').split('/').filter(Boolean).filter(k => this.nodeFor(k));
+                    // Links from before the tabs carried drilldown state without a tab.
+                    const t = p.get('tab') || (p.has('view') || p.has('path') || p.has('fund') ? 'drilldown' : 'overview');
+                    this.tab = TABS.some(x => x.id === t) ? t : 'overview';
+                    const num = (k, d) => (p.has(k) && p.get(k) !== '' && isFinite(Number(p.get(k))) ? Number(p.get(k)) : d);
+                    this.homeValue = num('value', TAX.defaults.value);
+                    this.homestead = p.get('homestead') !== '0';
+                    this.valueGrowth = num('growth', TAX.defaults.growth);
+                },
+
+                // ---- display ----
+                basisOf(y) {
+                    if (this.view === 'levy') return y <= 2026 ? 'adopted' : y === 2027 ? 'proposed' : 'plan';
+                    return this.cfg.basis(y);
+                },
+                fundName(id) { return id === 'other' ? 'Other' : (this.fundTypes[id]?.name || id); },
+                fundColor(id) { return `var(--fund-${FUND_ORDER.includes(id) ? id : 'other'})`; },
+                deptName(id) { return this.depts[id]?.name || id; },
+                barWidth(v) { return Math.max(0, (v / this.maxRow) * 100) + '%'; },
+                trendHeight(v) { return Math.max(0, (v / this.trendMax) * 100) + '%'; },
+                money(v) {
+                    if (v == null || isNaN(v)) return '—';
+                    const a = Math.abs(v), s = v < 0 ? '−' : '';
+                    if (a >= 1e9) return `${s}$${(a / 1e9).toFixed(2)}B`;
+                    if (a >= 1e6) return `${s}$${(a / 1e6).toFixed(a >= 1e8 ? 0 : 1)}M`;
+                    if (a >= 1e3) return `${s}$${Math.round(a / 1e3)}K`;
+                    return `${s}$${Math.round(a)}`;
+                },
+                signedMoney(v) { return (v > 0 ? '+' : '') + this.money(v); },
+                dollars(v) {
+                    if (v == null || isNaN(v)) return '—';
+                    return (v < -0.5 ? '−' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('en-US');
+                },
+                signedDollars(v) { return (v >= 0.5 ? '+' : '') + this.dollars(v); },
+                pct1(x) { return (x * 100).toFixed(1) + '%'; },
+                pct(x) { return (x * 100 < 1 && x > 0) ? '<1%' : Math.round(x * 100) + '%'; },
+                pctChange(now, prior) {
+                    if (!prior) return now ? 'new' : '';
+                    const c = (now - prior) / Math.abs(prior) * 100;
+                    if (Math.abs(c) < 0.05) return '0.0%';
+                    return (c > 0 ? '+' : '−') + Math.abs(c).toFixed(Math.abs(c) >= 100 ? 0 : 1) + '%';
+                },
+                signed(v, d) { return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(d).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1'); },
+                fmtFte(v) { return v.toLocaleString('en-US', { maximumFractionDigits: 1 }); },
+                place(e) {
+                    const w = 290, x = e.clientX + 14 + w > window.innerWidth ? e.clientX - w - 10 : e.clientX + 14;
+                    return { x, y: Math.min(e.clientY + 14, window.innerHeight - 120) };
+                },
+                showTip(e, r) {
+                    const y = this.shownYear;
+                    const parentTotal = this.amountOf(this.current, y);
+                    const lines = [`${this.money(r.amount)} in ${y} ${this.basisOf(y)}`];
+                    if (parentTotal) lines.push(`· ${this.pct(r.amount / parentTotal)} of ${this.current.label}`);
+                    if (r.prior != null) lines.push(`· ${this.money(r.prior)} in ${this.rowPriorYear} ${this.basisOf(this.rowPriorYear)} (${this.signedMoney(r.amount - r.prior)}, ${this.pctChange(r.amount, r.prior)})`);
+                    if (r.node.kind === 'levydept') lines.push('· Estimate; see the detail panel');
+                    if (r.node.hasChildren) lines.push('· Click to break down');
+                    else if (r.node.opens) lines.push('· Click for details');
+                    this.tip = { ...this.place(e), title: r.node.label, lines };
+                },
+                showTrendTip(e, t) {
+                    const lines = [this.money(t.amount)];
+                    if (this.viewYears.includes(t.year) && t.year !== this.year) lines.push('· Click to show this year');
+                    this.tip = { ...this.place(e), title: `${t.year} ${t.basis}`, lines };
+                },
+            },
+        }).mount('#app');
+    </script>
+</body>
+</html>

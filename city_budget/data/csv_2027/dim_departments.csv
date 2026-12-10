@@ -1,0 +1,65 @@
+id,name,group,parent,aliases
+mayors_office,Mayor's Office,Executive,,"[""Mayor""]"
+city_attorney,Office of City Attorney,Executive,,"[""Attorney""]"
+mecc_911,911,Office of Community Safety,,"[""911: Minneapolis Emergency Communications Center (MECC)""]"
+emergency_management,Emergency Management,Office of Community Safety,,[]
+fire,Fire,Office of Community Safety,,[]
+neighborhood_safety,Neighborhood Safety,Office of Community Safety,,"[""Department of Neighborhood Safety""]"
+ocs_admin,Office of Community Safety Administration,Office of Community Safety,,"[""Office of Community Safety""]"
+police,Police,Office of Community Safety,,[]
+service_center_311,311 Service Center,Office of Public Service,,[]
+arts_cultural_affairs,Arts & Cultural Affairs,Office of Public Service,,[]
+assessing,Assessing,Office of Public Service,,"[""Assessor""]"
+civil_rights,Civil Rights,Office of Public Service,,[]
+communications,Communications,Office of Public Service,,[]
+cped,Community Planning & Economic Development,Office of Public Service,,"[""CPED"", ""Community Planning and Economic Development""]"
+convention_center_downtown_assets,Convention Center and Downtown Assets,Office of Public Service,,"[""Convention Center/Downtown Assets"", ""Convention Center & Downtown Assets""]"
+convention_center,Convention Center,Office of Public Service,convention_center_downtown_assets,[]
+downtown_assets,Downtown Assets,Office of Public Service,convention_center_downtown_assets,[]
+downtown_assets.core,Downtown Assets (excluding Peavey Plaza),Office of Public Service,downtown_assets,[]
+downtown_assets.peavey_plaza,Peavey Plaza,Office of Public Service,downtown_assets,[]
+target_center,Target Center,Office of Public Service,convention_center_downtown_assets,[]
+finance_property_services,Finance & Property Services,Office of Public Service,,"[""Finance and Property Services""]"
+health,Health,Office of Public Service,,[]
+human_resources,Human Resources,Office of Public Service,,[]
+information_technology,Information Technology,Office of Public Service,,[]
+intergovernmental_relations,Intergovernmental Relations,Office of Public Service,,[]
+ncr,Neighborhood & Community Relations,Office of Public Service,,[]
+ops_admin,Office of Public Service Administration,Office of Public Service,,"[""Office of Public Service""]"
+pmi,Performance Management and Innovation,Office of Public Service,,[]
+public_works,Public Works,Office of Public Service,,[]
+pw_admin,Public Works - Admin,Office of Public Service,public_works,"[""Administration""]"
+pw_fleet,Public Works - Fleet,Office of Public Service,public_works,"[""Fleet Services""]"
+pw_sanitary_sewer,Public Works - Sanitary Sewer,Office of Public Service,public_works,"[""Sanitary Sewer""]"
+pw_solid_waste,Public Works - Solid Waste & Recycling,Office of Public Service,public_works,"[""Solid Waste & Recycling""]"
+pw_stormwater,Public Works - Stormwater Sewer,Office of Public Service,public_works,"[""Stormwater Sewer""]"
+pw_transportation_maintenance,Public Works - Transportation Maintenance & Repair,Office of Public Service,public_works,"[""Transportation Maintenance & Repair""]"
+pw_transportation_operations,Public Works - Transportation Operations & Mobility,Office of Public Service,public_works,"[""Transportation Operations & Mobility""]"
+pw_transportation_planning,"Public Works - Transportation Planning, Design, & Engineering",Office of Public Service,public_works,"[""Transportation Planning, Design, & Engineering""]"
+pw_water,Public Works - Water,Office of Public Service,public_works,"[""Water""]"
+reib,"Racial Equity, Inclusion and Belonging",Office of Public Service,,[]
+regulatory_services,Regulatory Services,Office of Public Service,,[]
+city_council,City Council,Legislative,,[]
+city_clerk,Office of City Clerk,Legislative,,"[""City Clerk""]"
+city_auditor,Office of City Auditor,Legislative,,"[""City Auditor""]"
+general_fund_contingency,General Fund Contingency,Non-departmental,,[]
+general_revenues,General Revenues,Non-departmental,,[]
+non_departmental_debt_service,Non-Departmental Debt Service,Non-departmental,,"[""Debt Service""]"
+other_non_departmental,Other/Non-Departmental,Non-departmental,,[]
+pensions,Pensions,Non-departmental,,[]
+other,Other,Non-departmental,,[]
+uncategorized,Uncategorized,Non-departmental,,[]
+archived,Archived,Non-departmental,,[]
+general_liability,General Liability,Self-insurance (internal service),,"[""General Liability Self-Insurance""]"
+medical_dental,Medical & Dental Self-Insurance,Self-insurance (internal service),,"[""Self-Insurance""]"
+workers_compensation,Workers Compensation,Self-insurance (internal service),,"[""Workers' Compensation Self-Insurance"", ""Workers Compensation Self-Insurance""]"
+capital,"Capital (pre-2025, not split by owner)",Capital program,,"[""Capital""]"
+capital.park_board,Capital: Minneapolis Park & Recreation Board,Capital program,,[]
+capital.misc,Capital: Miscellaneous Projects,Capital program,,[]
+capital.mbc,Capital: Municipal Building Commission,Capital program,,[]
+capital.public_grounds,Capital: Public Grounds and Facilities,Capital program,,[]
+capital.public_works,Capital: Public Works Department,Capital program,,[]
+capital_improvements,Capital Improvements,Capital program,,[]
+hud_projects,HUD Projects - Non-Departmental,Non-departmental,,[]
+interfund_transfers,Interfund transfers,Non-departmental,,"[""Transfers""]"
+communications_ncr,Communications and Neighborhood & Community Relations,Office of Public Service,,[]

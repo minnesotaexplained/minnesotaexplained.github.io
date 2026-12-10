@@ -1,0 +1,153 @@
+doc,department,year,basis,amount,page,program,program_name
+2027_recommended,mecc_911,2027,recommended,14267314,117,mecc_911.911,911
+2027_recommended,mecc_911,2027,recommended,2272905,117,mecc_911.radio_shop,Radio Shop
+2027_recommended,mecc_911,2028,plan,14931703,117,mecc_911.911,911
+2027_recommended,mecc_911,2028,plan,2322696,117,mecc_911.radio_shop,Radio Shop
+2027_recommended,civil_rights,2027,recommended,2439551,135,civil_rights.police_conduct_review,Police Conduct Review
+2027_recommended,civil_rights,2027,recommended,1585851,135,civil_rights.contract_compliance,Contract Compliance
+2027_recommended,civil_rights,2027,recommended,1403912,135,civil_rights.administration,Administration
+2027_recommended,civil_rights,2027,recommended,1094601,135,civil_rights.labor_standards_enforcement,Labor Standards Enforcement
+2027_recommended,civil_rights,2027,recommended,1062783,135,civil_rights.complaint_investigation,Complaint Investigation
+2027_recommended,civil_rights,2028,plan,2565099,135,civil_rights.police_conduct_review,Police Conduct Review
+2027_recommended,civil_rights,2028,plan,1666648,135,civil_rights.contract_compliance,Contract Compliance
+2027_recommended,civil_rights,2028,plan,1477099,135,civil_rights.administration,Administration
+2027_recommended,civil_rights,2028,plan,1128176,135,civil_rights.labor_standards_enforcement,Labor Standards Enforcement
+2027_recommended,civil_rights,2028,plan,1117611,135,civil_rights.complaint_investigation,Complaint Investigation
+2027_recommended,communications_ncr,2027,recommended,4192529,147,communications_ncr.neighborhood_engagement_support,Neighborhood & Engagement Support
+2027_recommended,communications_ncr,2027,recommended,3961510,147,communications_ncr.coordinated_engagement_services,Coordinated Engagement Services
+2027_recommended,communications_ncr,2027,recommended,3310106,147,communications_ncr.communications,Communications
+2027_recommended,communications_ncr,2027,recommended,459500,147,communications_ncr.public_access_tv,Public Access TV
+2027_recommended,communications_ncr,2028,plan,4204090,147,communications_ncr.neighborhood_engagement_support,Neighborhood & Engagement Support
+2027_recommended,communications_ncr,2028,plan,3925879,147,communications_ncr.coordinated_engagement_services,Coordinated Engagement Services
+2027_recommended,communications_ncr,2028,plan,3470609,147,communications_ncr.communications,Communications
+2027_recommended,communications_ncr,2028,plan,459500,147,communications_ncr.public_access_tv,Public Access TV
+2027_recommended,cped,2027,recommended,36642718,155,cped.housing_policy_development,Housing Policy & Development
+2027_recommended,cped,2027,recommended,25617508,155,cped.economic_policy_development,Economic Policy & Development
+2027_recommended,cped,2027,recommended,23677448,155,cped.transfers_debt_service,Transfers & Debt Service
+2027_recommended,cped,2027,recommended,16636277,155,cped.administration_support,Administration & Support
+2027_recommended,cped,2027,recommended,13541954,155,cped.development_services,Development Services
+2027_recommended,cped,2027,recommended,7219811,155,cped.planning,Planning
+2027_recommended,cped,2028,plan,31772383,155,cped.housing_policy_development,Housing Policy & Development
+2027_recommended,cped,2028,plan,25670243,155,cped.economic_policy_development,Economic Policy & Development
+2027_recommended,cped,2028,plan,23677448,155,cped.transfers_debt_service,Transfers & Debt Service
+2027_recommended,cped,2028,plan,17272526,155,cped.administration_support,Administration & Support
+2027_recommended,cped,2028,plan,14011513,155,cped.development_services,Development Services
+2027_recommended,cped,2028,plan,7430829,155,cped.planning,Planning
+2027_recommended,convention_center_downtown_assets,2027,recommended,66569534,166,convention_center_downtown_assets.convention_center,Convention Center
+2027_recommended,convention_center_downtown_assets,2027,recommended,7781027,166,convention_center_downtown_assets.target_center,Target Center
+2027_recommended,convention_center_downtown_assets,2027,recommended,863774,166,convention_center_downtown_assets.peavey_plaza,Peavey Plaza
+2027_recommended,convention_center_downtown_assets,2028,plan,69048829,166,convention_center_downtown_assets.convention_center,Convention Center
+2027_recommended,convention_center_downtown_assets,2028,plan,7684960,166,convention_center_downtown_assets.target_center,Target Center
+2027_recommended,convention_center_downtown_assets,2028,plan,878488,166,convention_center_downtown_assets.peavey_plaza,Peavey Plaza
+2027_recommended,finance_property_services,2027,recommended,34139183,180,finance_property_services.property_services,Property Services
+2027_recommended,finance_property_services,2027,recommended,13024136,180,finance_property_services.controller,Controller
+2027_recommended,finance_property_services,2027,recommended,6702129,180,finance_property_services.procurement,Procurement
+2027_recommended,finance_property_services,2027,recommended,6567944,180,finance_property_services.utility_billing,Utility Billing
+2027_recommended,finance_property_services,2027,recommended,5268699,180,finance_property_services.executive,Executive
+2027_recommended,finance_property_services,2027,recommended,2678021,180,finance_property_services.risk_management_claims,Risk Management & Claims
+2027_recommended,finance_property_services,2027,recommended,2299454,180,finance_property_services.payroll,Payroll
+2027_recommended,finance_property_services,2027,recommended,1778842,180,finance_property_services.development_finance,Development Finance
+2027_recommended,finance_property_services,2027,recommended,1693465,180,finance_property_services.banking_investments_debt,"Banking, Investments & Debt"
+2027_recommended,finance_property_services,2027,recommended,1633264,180,finance_property_services.budget,Budget
+2027_recommended,finance_property_services,2028,plan,34816671,180,finance_property_services.property_services,Property Services
+2027_recommended,finance_property_services,2028,plan,13406519,180,finance_property_services.controller,Controller
+2027_recommended,finance_property_services,2028,plan,6975119,180,finance_property_services.procurement,Procurement
+2027_recommended,finance_property_services,2028,plan,6779038,180,finance_property_services.utility_billing,Utility Billing
+2027_recommended,finance_property_services,2028,plan,5214994,180,finance_property_services.executive,Executive
+2027_recommended,finance_property_services,2028,plan,2748888,180,finance_property_services.risk_management_claims,Risk Management & Claims
+2027_recommended,finance_property_services,2028,plan,2382386,180,finance_property_services.payroll,Payroll
+2027_recommended,finance_property_services,2028,plan,1853763,180,finance_property_services.development_finance,Development Finance
+2027_recommended,finance_property_services,2028,plan,1743662,180,finance_property_services.banking_investments_debt,"Banking, Investments & Debt"
+2027_recommended,finance_property_services,2028,plan,1717218,180,finance_property_services.budget,Budget
+2027_recommended,fire,2027,recommended,98792801,195,fire.fire_suppression_ems_technical_rescue,"Fire Suppression, EMS & Technical Rescue"
+2027_recommended,fire,2027,recommended,7903590,195,fire.training_recruitment,Training & Recruitment
+2027_recommended,fire,2027,recommended,3463068,195,fire.community_outreach_administration,Community Outreach & Administration
+2027_recommended,fire,2028,plan,102622007,195,fire.fire_suppression_ems_technical_rescue,"Fire Suppression, EMS & Technical Rescue"
+2027_recommended,fire,2028,plan,7948628,195,fire.training_recruitment,Training & Recruitment
+2027_recommended,fire,2028,plan,3587538,195,fire.community_outreach_administration,Community Outreach & Administration
+2027_recommended,health,2027,recommended,18910797,202,health.climate_legacy_initiatives_sustainability,Climate Legacy Initiatives/Sustainability
+2027_recommended,health,2027,recommended,13234035,202,health.public_health_initiatives,Public Health Initiatives
+2027_recommended,health,2027,recommended,6816852,202,health.operations_business_improvement,Operations & Business Improvement
+2027_recommended,health,2027,recommended,4365790,202,health.environmental_health,Environmental Health
+2027_recommended,health,2027,recommended,1551544,202,health.policy_health_communities,Policy & Health Communities
+2027_recommended,health,2027,recommended,502031,202,health.public_health_infrastructure,Public Health Infrastructure
+2027_recommended,health,2028,plan,19191007,202,health.climate_legacy_initiatives_sustainability,Climate Legacy Initiatives/Sustainability
+2027_recommended,health,2028,plan,13332802,202,health.public_health_initiatives,Public Health Initiatives
+2027_recommended,health,2028,plan,5627557,202,health.operations_business_improvement,Operations & Business Improvement
+2027_recommended,health,2028,plan,4513626,202,health.environmental_health,Environmental Health
+2027_recommended,health,2028,plan,1555151,202,health.policy_health_communities,Policy & Health Communities
+2027_recommended,health,2028,plan,524984,202,health.public_health_infrastructure,Public Health Infrastructure
+2027_recommended,human_resources,2027,recommended,2484488,214,human_resources.business_partner_solutions,Business Partner Solutions
+2027_recommended,human_resources,2027,recommended,2308921,214,human_resources.total_compensation,Total Compensation
+2027_recommended,human_resources,2027,recommended,1767008,214,human_resources.labor_relations,Labor Relations
+2027_recommended,human_resources,2027,recommended,1720635,214,human_resources.talent_acquisition,Talent Acquisition
+2027_recommended,human_resources,2027,recommended,1283139,214,human_resources.administration,Administration
+2027_recommended,human_resources,2027,recommended,978799,214,human_resources.learning_development,Learning & Development
+2027_recommended,human_resources,2027,recommended,701346,214,human_resources.investigative_unit,Investigative Unit
+2027_recommended,human_resources,2027,recommended,676559,214,human_resources.racial_equity_inclusion_and_belonging,"Racial Equity, Inclusion and Belonging"
+2027_recommended,human_resources,2028,plan,2621718,214,human_resources.business_partner_solutions,Business Partner Solutions
+2027_recommended,human_resources,2028,plan,2358704,214,human_resources.total_compensation,Total Compensation
+2027_recommended,human_resources,2028,plan,1828780,214,human_resources.labor_relations,Labor Relations
+2027_recommended,human_resources,2028,plan,1805983,214,human_resources.talent_acquisition,Talent Acquisition
+2027_recommended,human_resources,2028,plan,1343204,214,human_resources.administration,Administration
+2027_recommended,human_resources,2028,plan,1014319,214,human_resources.learning_development,Learning & Development
+2027_recommended,human_resources,2028,plan,726822,214,human_resources.investigative_unit,Investigative Unit
+2027_recommended,human_resources,2028,plan,701259,214,human_resources.racial_equity_inclusion_and_belonging,"Racial Equity, Inclusion and Belonging"
+2027_recommended,information_technology,2027,recommended,26826150,225,information_technology.workforce_enablement_services,Workforce Enablement Services
+2027_recommended,information_technology,2027,recommended,14751576,225,information_technology.infrastructure_services,Infrastructure Services
+2027_recommended,information_technology,2027,recommended,8708976,225,information_technology.decision_support_services,Decision Support Services
+2027_recommended,information_technology,2028,plan,26733671,225,information_technology.workforce_enablement_services,Workforce Enablement Services
+2027_recommended,information_technology,2028,plan,14980812,225,information_technology.infrastructure_services,Infrastructure Services
+2027_recommended,information_technology,2028,plan,9002807,225,information_technology.decision_support_services,Decision Support Services
+2027_recommended,city_attorney,2027,recommended,13366009,246,city_attorney.criminal_division,Criminal Division
+2027_recommended,city_attorney,2027,recommended,11146471,246,city_attorney.civil_division,Civil Division
+2027_recommended,city_attorney,2028,plan,13961358,246,city_attorney.criminal_division,Criminal Division
+2027_recommended,city_attorney,2028,plan,11675564,246,city_attorney.civil_division,Civil Division
+2027_recommended,city_auditor,2027,recommended,1381578,252,city_auditor.audit,Audit
+2027_recommended,city_auditor,2027,recommended,763660,252,city_auditor.special_review_and_advisory_services,Special Review and Advisory Services
+2027_recommended,city_auditor,2028,plan,1443455,252,city_auditor.audit,Audit
+2027_recommended,city_auditor,2028,plan,796973,252,city_auditor.special_review_and_advisory_services,Special Review and Advisory Services
+2027_recommended,city_clerk,2027,recommended,6278291,258,city_clerk.legislative_support_operations,Legislative Support & Operations
+2027_recommended,city_clerk,2027,recommended,4212139,258,city_clerk.elections_voter_services,Elections & Voter Services
+2027_recommended,city_clerk,2027,recommended,2832220,258,city_clerk.information_governance,Information Governance
+2027_recommended,city_clerk,2027,recommended,1484990,258,city_clerk.legislative_research_oversight,Legislative Research & Oversight
+2027_recommended,city_clerk,2028,plan,10662225,258,city_clerk.elections_voter_services,Elections & Voter Services
+2027_recommended,city_clerk,2028,plan,6494018,258,city_clerk.legislative_support_operations,Legislative Support & Operations
+2027_recommended,city_clerk,2028,plan,2944012,258,city_clerk.information_governance,Information Governance
+2027_recommended,city_clerk,2028,plan,1568824,258,city_clerk.legislative_research_oversight,Legislative Research & Oversight
+2027_recommended,police,2027,recommended,145874874,279,police.public_safety,Public Safety
+2027_recommended,police,2027,recommended,47684945,279,police.professional_standards,Professional Standards
+2027_recommended,police,2027,recommended,42210818,279,police.investigations_and_forensics,Investigations and Forensics
+2027_recommended,police,2027,recommended,13793984,279,police.constitutional_policing,Constitutional Policing
+2027_recommended,police,2028,plan,151546469,279,police.public_safety,Public Safety
+2027_recommended,police,2028,plan,49197110,279,police.professional_standards,Professional Standards
+2027_recommended,police,2028,plan,43702836,279,police.investigations_and_forensics,Investigations and Forensics
+2027_recommended,police,2028,plan,14305920,279,police.constitutional_policing,Constitutional Policing
+2027_recommended,public_works,2027,recommended,131499797,287,public_works.surface_water_and_sewer,Surface Water and Sewer
+2027_recommended,public_works,2027,recommended,80013573,287,public_works.traffic_parking_services,Traffic & Parking Services
+2027_recommended,public_works,2027,recommended,76715340,287,public_works.water_treatment_distribution,Water Treatment & Distribution
+2027_recommended,public_works,2027,recommended,69020861,287,public_works.transportation_maintenance_repair,Transportation Maintenance & Repair
+2027_recommended,public_works,2027,recommended,63212376,287,public_works.solid_waste_and_recycling,Solid Waste and Recycling
+2027_recommended,public_works,2027,recommended,50560907,287,public_works.fleet_services,Fleet Services
+2027_recommended,public_works,2027,recommended,35343347,287,public_works.transportation_engineering_design,Transportation Engineering & Design
+2027_recommended,public_works,2027,recommended,6691972,287,public_works.transportation_planning_programming,Transportation Planning & Programming
+2027_recommended,public_works,2027,recommended,3428978,287,public_works.administration,Administration
+2027_recommended,public_works,2028,plan,135711860,287,public_works.surface_water_and_sewer,Surface Water and Sewer
+2027_recommended,public_works,2028,plan,82270775,287,public_works.traffic_parking_services,Traffic & Parking Services
+2027_recommended,public_works,2028,plan,79392047,287,public_works.water_treatment_distribution,Water Treatment & Distribution
+2027_recommended,public_works,2028,plan,70792970,287,public_works.transportation_maintenance_repair,Transportation Maintenance & Repair
+2027_recommended,public_works,2028,plan,64719980,287,public_works.solid_waste_and_recycling,Solid Waste and Recycling
+2027_recommended,public_works,2028,plan,51232384,287,public_works.fleet_services,Fleet Services
+2027_recommended,public_works,2028,plan,36161394,287,public_works.transportation_engineering_design,Transportation Engineering & Design
+2027_recommended,public_works,2028,plan,6936207,287,public_works.transportation_planning_programming,Transportation Planning & Programming
+2027_recommended,public_works,2028,plan,3579209,287,public_works.administration,Administration
+2027_recommended,regulatory_services,2027,recommended,14124540,302,regulatory_services.inspection_services,Inspection Services
+2027_recommended,regulatory_services,2027,recommended,10123559,302,regulatory_services.code_compliance_traffic_control,Code Compliance & Traffic Control
+2027_recommended,regulatory_services,2027,recommended,5715384,302,regulatory_services.minneapolis_animal_care_control,Minneapolis Animal Care & Control
+2027_recommended,regulatory_services,2027,recommended,3807633,302,regulatory_services.operations_engagement,Operations & Engagement
+2027_recommended,regulatory_services,2027,recommended,1335362,302,regulatory_services.homeless_and_encampment,Homeless and Encampment
+2027_recommended,regulatory_services,2028,plan,14653216,302,regulatory_services.inspection_services,Inspection Services
+2027_recommended,regulatory_services,2028,plan,10584141,302,regulatory_services.code_compliance_traffic_control,Code Compliance & Traffic Control
+2027_recommended,regulatory_services,2028,plan,5956241,302,regulatory_services.minneapolis_animal_care_control,Minneapolis Animal Care & Control
+2027_recommended,regulatory_services,2028,plan,3987184,302,regulatory_services.operations_engagement,Operations & Engagement
+2027_recommended,regulatory_services,2028,plan,1380731,302,regulatory_services.homeless_and_encampment,Homeless and Encampment
